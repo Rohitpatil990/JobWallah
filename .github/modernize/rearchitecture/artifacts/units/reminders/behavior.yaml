@@ -1,0 +1,23 @@
+unit: reminders
+side_effects:
+  - source_loc: "backend/utils/reminder.job.js:5"
+    effect: "Every 5 minutes sends due reminder email once and marks emailSent."
+    must_preserve: true
+branches:
+  - source_loc: "backend/controllers/reminder.controller.js:3"
+    condition: "Application not owned"
+    behavior: "Return application not found."
+    must_preserve: true
+error_paths:
+  - source_loc: "backend/utils/reminder.job.js:5"
+    trigger: "Email send failure"
+    outcome: "Leave emailSent false for retry."
+    contract: "No HTTP contract"
+    must_preserve: true
+concurrency:
+  model: thread-pool
+  tx_boundary:
+    source_loc: "backend/utils/reminder.job.js:5"
+    scope: "Due reminder scan and individual email/status update."
+    isolation: "database-default"
+    must_preserve: true

@@ -44,3 +44,4 @@ Thumbs.db
 
 # Local modernization tooling state
 .github/modernize/.runtime/
+.tsupgrader/

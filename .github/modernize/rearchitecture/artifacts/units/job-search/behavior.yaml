@@ -1,0 +1,23 @@
+unit: job-search
+side_effects:
+  - source_loc: "backend/controllers/jobSearch.controller.js:10"
+    effect: "Non-premium authenticated users consume one of three daily searches."
+    must_preserve: true
+branches:
+  - source_loc: "backend/controllers/jobSearch.controller.js:19"
+    condition: "Daily count reaches 3"
+    behavior: "Return 429 with premium upgrade message."
+    must_preserve: true
+error_paths:
+  - source_loc: "backend/controllers/jobSearch.controller.js:5"
+    trigger: "Keyword missing"
+    outcome: "Return 400."
+    contract: "HTTP 400 {success:false,message}"
+    must_preserve: true
+concurrency:
+  model: async
+  tx_boundary:
+    source_loc: "backend/controllers/jobSearch.controller.js:58"
+    scope: "LinkedIn and SerpApi calls run concurrently; count update is separate."
+    isolation: "database-default"
+    must_preserve: true

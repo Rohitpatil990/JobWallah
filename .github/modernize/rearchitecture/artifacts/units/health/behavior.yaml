@@ -1,0 +1,16 @@
+unit: health
+side_effects: []
+branches: []
+error_paths:
+  - source_loc: "backend/routes/health.route.js:5"
+    trigger: "Backend not reachable"
+    outcome: "Frontend wake-up loader remains active."
+    contract: "HTTP 200 {status,timestamp,message}"
+    must_preserve: true
+concurrency:
+  model: sync
+  tx_boundary:
+    source_loc: "backend/routes/health.route.js:5"
+    scope: "No database transaction."
+    isolation: "none"
+    must_preserve: false

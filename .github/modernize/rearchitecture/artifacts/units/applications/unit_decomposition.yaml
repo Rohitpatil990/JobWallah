@@ -1,0 +1,7 @@
+unit: applications
+commit: false
+candidate_splits:
+  - id: "backend/controllers/application.controller.js:3"
+    drivers: [concern_split]
+    rationale: "Ownership enforcement can be extracted from CRUD operations to a dedicated service boundary."
+    source_slice: {file: "backend/controllers/application.controller.js", lines: [3, 120]}

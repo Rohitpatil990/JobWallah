@@ -1,0 +1,23 @@
+unit: payments
+side_effects:
+  - source_loc: "backend/controllers/payment.controller.js:68"
+    effect: "Verified callback marks user premium and creates payment record."
+    must_preserve: true
+branches:
+  - source_loc: "backend/controllers/payment.controller.js:68"
+    condition: "Razorpay HMAC signature mismatch"
+    behavior: "Return 400 and do not change premium state."
+    must_preserve: true
+error_paths:
+  - source_loc: "backend/controllers/payment.controller.js:27"
+    trigger: "Razorpay credentials missing"
+    outcome: "Return 500 configuration error."
+    contract: "HTTP 500 {success:false,message}"
+    must_preserve: true
+concurrency:
+  model: sync
+  tx_boundary:
+    source_loc: "backend/controllers/payment.controller.js:68"
+    scope: "Payment record and user premium fields must update atomically."
+    isolation: "database-default"
+    must_preserve: true

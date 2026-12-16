@@ -1,0 +1,7 @@
+unit: payments
+commit: false
+candidate_splits:
+  - id: "backend/controllers/payment.controller.js:68"
+    drivers: [concern_split, nfr_split]
+    rationale: "Gateway verification and local premium/payment persistence are cohesive but can be separated for retry and audit isolation."
+    source_slice: {file: "backend/controllers/payment.controller.js", lines: [68, 112]}

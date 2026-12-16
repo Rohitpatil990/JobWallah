@@ -1,146 +1,141 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { FaCheck, FaCrown } from 'react-icons/fa'
 import { usePaymentStore } from '../store/payment.store.js'
 import { useAuthStore } from '../store/auth.store.js'
 import { useToastStore } from '../store/toast.store.js'
+import Button from '../components/ui/Button.jsx'
+import PageHeader from '../components/ui/PageHeader.jsx'
 
 const Premium = () => {
-    const [isProcessing, setIsProcessing] = useState(false)
-    const { createOrder, verifyPayment, isLoading, error } = usePaymentStore()
-    const { user, checkAuth } = useAuthStore()
-    const { showToast } = useToastStore()
-    const navigate = useNavigate()
+  const [isProcessing, setIsProcessing] = useState(false)
+  const { createOrder, verifyPayment, isLoading } = usePaymentStore()
+  const { user, checkAuth } = useAuthStore()
+  const { showToast } = useToastStore()
+  const navigate = useNavigate()
 
-    useEffect(() => {
-        if (user?.isPremium) {
+  useEffect(() => {
+    if (user?.isPremium) navigate('/profile', { replace: true })
+  }, [user, navigate])
+
+  const loadRazorpayScript = () => new Promise((resolve) => {
+    const existingScript = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]')
+    if (existingScript) {
+      resolve(true)
+      return
+    }
+
+    const script = document.createElement('script')
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js'
+    script.onload = () => resolve(true)
+    script.onerror = () => resolve(false)
+    document.body.appendChild(script)
+  })
+
+  const handlePayment = async () => {
+    if (!import.meta.env.VITE_RAZORPAY_KEY_ID) {
+      showToast('Razorpay key not configured. Add VITE_RAZORPAY_KEY_ID to your local environment.', 'error')
+      return
+    }
+
+    setIsProcessing(true)
+    try {
+      const scriptLoaded = await loadRazorpayScript()
+      if (!scriptLoaded) {
+        showToast('Could not load the payment gateway. Please try again.', 'error')
+        return
+      }
+
+      const order = await createOrder()
+      const options = {
+        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
+        amount: order.amount,
+        currency: order.currency,
+        name: 'JobWallah Premium',
+        description: 'Lifetime Premium Access',
+        order_id: order.id,
+        handler: async (response) => {
+          try {
+            await verifyPayment({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature
+            })
+            showToast('Payment successful. Premium is now active.', 'success')
+            await checkAuth()
             navigate('/profile')
-        }
-    }, [user, navigate])
+          } catch {
+            showToast('Payment verification failed. Contact support if you were charged.', 'error')
+          }
+        },
+        prefill: {
+          name: user?.name,
+          email: user?.email
+        },
+        theme: { color: '#267c5c' }
+      }
 
-    const loadRazorpayScript = () => {
-        return new Promise((resolve) => {
-            const script = document.createElement('script')
-            script.src = 'https://checkout.razorpay.com/v1/checkout.js'
-            script.onload = () => resolve(true)
-            script.onerror = () => resolve(false)
-            document.body.appendChild(script)
-        })
+      const razorpay = new window.Razorpay(options)
+      razorpay.open()
+    } catch (error) {
+      showToast(error.message || 'Payment could not be started. Please try again.', 'error')
+    } finally {
+      setIsProcessing(false)
     }
+  }
 
-    const handlePayment = async () => {
-        if (!import.meta.env.VITE_RAZORPAY_KEY_ID) {
-            showToast('Razorpay key not configured. Please add VITE_RAZORPAY_KEY_ID to .env file', 'error')
-            return
-        }
+  return (
+    <main className="workspace-page premium-page">
+      <PageHeader
+        eyebrow="Plans"
+        title="Choose the plan that fits your search."
+        description="Premium changes your job-search limit. Your existing resume and application tools remain available on the free plan."
+      />
 
-        setIsProcessing(true)
-        try {
-            const scriptLoaded = await loadRazorpayScript()
-            if (!scriptLoaded) {
-                showToast('Failed to load payment gateway', 'error')
-                return
-            }
-
-            const order = await createOrder()
-
-            const options = {
-                key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-                amount: order.amount,
-                currency: order.currency,
-                name: 'JobWallah Premium',
-                description: 'Lifetime Premium Access',
-                order_id: order.id,
-                handler: async (response) => {
-                    try {
-                        await verifyPayment({
-                            razorpay_order_id: response.razorpay_order_id,
-                            razorpay_payment_id: response.razorpay_payment_id,
-                            razorpay_signature: response.razorpay_signature
-                        })
-                        showToast('Payment successful! Welcome to Premium!', 'success')
-                        await checkAuth()
-                        navigate('/profile')
-                    } catch {
-                        showToast('Payment verification failed', 'error')
-                    }
-                },
-                prefill: {
-                    name: user?.name,
-                    email: user?.email
-                },
-                theme: {
-                    color: '#10B981'
-                }
-            }
-
-            const razorpay = new window.Razorpay(options)
-            razorpay.open()
-        } catch (error) {
-            showToast(error.message || 'Payment failed', 'error')
-        } finally {
-            setIsProcessing(false)
-        }
-    }
-
-    return (
-        <div className="min-h-screen bg-[#0a0a0a] text-white py-12">
-            <div className="max-w-4xl mx-auto px-4">
-                <div className="text-center mb-12">
-                    <h1 className="text-4xl font-bold text-white mb-4">
-                        Upgrade to Premium
-                    </h1>
-                    <p className="text-xl text-gray-400">
-                        Unlock unlimited job searches and premium features
-                    </p>
-                </div>
-
-                <div className="grid md:grid-cols-2 gap-8">
-                    <div className="bg-[#1a1a1a] border border-gray-800 rounded-lg p-8">
-                        <h2 className="text-2xl font-bold text-white mb-6">Free Plan</h2>
-                        <div className="space-y-4">
-                            <div className="flex items-center">
-                                <span className="text-green-400 mr-3">✓</span>
-                                <span className="text-gray-300">3 job searches per day</span>
-                            </div>
-                        </div>
-                        <div className="mt-8">
-                            <div className="text-3xl font-bold text-white">Free</div>
-                        </div>
-                    </div>
-
-                    <div className="bg-linear-to-br from-green-600 to-emerald-700 rounded-lg p-8 text-white relative">
-                        <div className="absolute top-4 right-4 bg-yellow-400 text-black px-3 py-1 rounded-full text-sm font-semibold">
-                            POPULAR
-                        </div>
-                        <h2 className="text-2xl font-bold mb-6">Premium Plan</h2>
-                        <div className="space-y-4">
-                            <div className="flex items-center">
-                                <span className="text-green-200 mr-3">✓</span>
-                                <span>Unlimited job searches</span>
-                            </div>
-                        </div>
-                        <div className="mt-8">
-                            <div className="text-3xl font-bold">₹129</div>
-                            <div className="text-green-100">One-time payment</div>
-                        </div>
-                        <button
-                            onClick={handlePayment}
-                            disabled={isLoading || isProcessing}
-                            className="w-full mt-6 bg-white text-green-600 font-semibold py-3 px-6 rounded-lg hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            {isLoading || isProcessing ? 'Processing...' : 'Upgrade Now'}
-                        </button>
-                    </div>
-                </div>
-
-                {error && (
-                    <div className="mt-8 bg-red-900/20 border border-red-600 text-red-300 px-4 py-3 rounded">
-                        {error}
-                    </div>
-                )}
+      <section className="plan-grid" aria-label="Available plans">
+        <article className="plan-card surface-card">
+          <div className="plan-card__heading">
+            <span className="plan-card__icon"><FaCheck aria-hidden="true" /></span>
+            <div>
+              <p className="page-eyebrow">Current option</p>
+              <h2>Free</h2>
             </div>
-        </div>
-    )
+          </div>
+          <p className="plan-card__price">₹0 <span>always</span></p>
+          <p className="plan-card__description">Core tools to prepare and organize your job search.</p>
+          <ul className="plan-card__features">
+            <li><FaCheck aria-hidden="true" /> Resume builder and PDF export</li>
+            <li><FaCheck aria-hidden="true" /> Application tracking and reminders</li>
+            <li><FaCheck aria-hidden="true" /> 3 job searches per day</li>
+          </ul>
+          <div className="plan-card__current">Available now</div>
+        </article>
+
+        <article className="plan-card plan-card--premium surface-card">
+          <div className="plan-card__heading">
+            <span className="plan-card__icon"><FaCrown aria-hidden="true" /></span>
+            <div>
+              <p className="page-eyebrow">For an active search</p>
+              <h2>Premium</h2>
+            </div>
+          </div>
+          <p className="plan-card__price">₹129 <span>one-time payment</span></p>
+          <p className="plan-card__description">Continue searching without the daily job-search limit.</p>
+          <ul className="plan-card__features">
+            <li><FaCheck aria-hidden="true" /> Everything in Free</li>
+            <li><FaCheck aria-hidden="true" /> Unlimited job searches</li>
+          </ul>
+          <Button
+            className="plan-card__button"
+            onClick={handlePayment}
+            disabled={isLoading || isProcessing}
+          >
+            {isLoading || isProcessing ? 'Preparing checkout…' : 'Upgrade to Premium'}
+          </Button>
+        </article>
+      </section>
+    </main>
+  )
 }
 
 export default Premium

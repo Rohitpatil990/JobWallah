@@ -1,0 +1,15 @@
+unit: ai-suggestions
+bindings:
+  - type: route-declaration
+    name: "POST /api/ai-suggestions/*"
+    source_loc: "backend/routes/aiSuggestions.route.js:9"
+    target: "AiSuggestionsController"
+    must_appear_in_target: true
+    notes: "JWT authenticated."
+runtime_config:
+  - key: GEMINI_API_KEY
+    source_loc: "backend/utils/geminiSuggestions.js:5"
+    source: env
+    default_value: ""
+    must_appear_in_target: true
+    notes: "Gemini credentials."

@@ -3,8 +3,10 @@ package com.jobwallah.ai;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jobwallah.common.exception.ExternalServiceException;
+import com.jobwallah.common.util.RetryExecutor;
 import com.jobwallah.config.AppProperties;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StreamUtils;
@@ -22,6 +24,7 @@ public class GeminiClient {
     private final AppProperties properties;
     private final RestClient geminiRestClient;
     private final ObjectMapper objectMapper;
+    private final RetryExecutor retryExecutor;
 
     public String generate(String prompt) {
         return generate(prompt, null);
@@ -51,26 +54,20 @@ public class GeminiClient {
 
         String responseBody;
         try {
-            responseBody = geminiRestClient.post()
-                    .uri(properties.getGemini().getBaseUrl())
-                    .header("x-goog-api-key", properties.getGemini().getApiKey())
-                    .header("Api-Revision", "2026-05-20")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .accept(MediaType.APPLICATION_JSON)
-                    .body(body)
-                    .exchange((request, response) -> {
-                        String bodyText = StreamUtils.copyToString(response.getBody(), StandardCharsets.UTF_8);
-                        if (!response.getStatusCode().is2xxSuccessful()) {
-                            throw new ExternalServiceException(
-                                    "Gemini request failed: HTTP " + response.getStatusCode() + " " + bodyText
-                            );
-                        }
-                        return bodyText;
-                    });
+            responseBody = retryExecutor.executeWithRetry(
+                    "Gemini request",
+                    properties.getGemini().getMaxRetries(),
+                    300,
+                    ex -> ex instanceof RetryableGeminiException,
+                    () -> sendRequest(body)
+            );
+        } catch (RetryableGeminiException ex) {
+            throw new ExternalServiceException(
+                    "Gemini is temporarily busy or unavailable. Please try again shortly.",
+                    ex
+            );
         } catch (ExternalServiceException ex) {
             throw ex;
-        } catch (RestClientException ex) {
-            throw new ExternalServiceException("Gemini request failed: " + ex.getMessage(), ex);
         }
 
         if (responseBody == null || responseBody.isBlank()) {
@@ -108,5 +105,46 @@ public class GeminiClient {
         }
 
         throw new ExternalServiceException("Gemini returned no generated text");
+    }
+
+    private String sendRequest(Map<String, Object> body) {
+        try {
+            return geminiRestClient.post()
+                    .uri(properties.getGemini().getBaseUrl())
+                    .header("x-goog-api-key", properties.getGemini().getApiKey())
+                    .header("Api-Revision", "2026-05-20")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .exchange((request, response) -> {
+                        String bodyText = StreamUtils.copyToString(response.getBody(), StandardCharsets.UTF_8);
+                        HttpStatusCode status = response.getStatusCode();
+                        if (!status.is2xxSuccessful()) {
+                            String message = "Gemini request failed: HTTP " + status + " " + bodyText;
+                            if (status.is5xxServerError() || status.value() == 429) {
+                                throw new RetryableGeminiException(message);
+                            }
+                            throw new ExternalServiceException(message);
+                        }
+                        return bodyText;
+                    });
+        } catch (RetryableGeminiException | ExternalServiceException ex) {
+            throw ex;
+        } catch (RestClientException ex) {
+            throw new ExternalServiceException(
+                    "Gemini request failed due to a connection or response timeout",
+                    ex
+            );
+        }
+    }
+
+    private static class RetryableGeminiException extends RuntimeException {
+        private RetryableGeminiException(String message) {
+            super(message);
+        }
+
+        private RetryableGeminiException(String message, Throwable cause) {
+            super(message, cause);
+        }
     }
 }

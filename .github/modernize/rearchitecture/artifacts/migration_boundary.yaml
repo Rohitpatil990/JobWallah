@@ -1,0 +1,30 @@
+user_intent:
+  raw_request: "Migrate the complete JobWallah Node.js/Express backend to Java 21 Spring Boot and MySQL while preserving frontend workflows."
+  inferred_acceptance:
+    - "All existing React API calls continue to work"
+    - "Spring backend replaces runtime backend behavior"
+    - "MySQL replaces MongoDB persistence"
+  cleanup_required: true
+strategy: full_rewrite
+runtime_reachable:
+  - backend-springboot/src/main/java/com/jobwallah/
+  - backend-springboot/src/main/resources/
+  - frontend/src/
+must_rewrite:
+  - path: backend-springboot/src/main/java/com/jobwallah/
+    reason: "The target Spring runtime entrypoint and implementation must cover every existing backend route."
+  - path: backend-springboot/src/main/resources/db/migration/
+    reason: "MySQL schema and migrations must replace MongoDB persistence."
+  - path: frontend/src/utils/axios.js
+    reason: "Environment-based API base URL must point to the deployed Spring backend."
+copy_as_is:
+  - frontend/src/components/
+  - frontend/src/pages/
+  - frontend/src/store/
+legacy_allowed_to_remain:
+  - backend/
+  - backend-springboot/target/
+defer_cleanup:
+  - "Original Node.js backend remains available until migration verification is complete, as required by the request."
+full_rewrite_reason: "The explicit full-stack migration acceptance criterion requires the backend runtime and persistence stack to be replaced rather than merely bridged."
+implementation_rule: "Implementation tasks use must_rewrite plus copy_as_is. Source anchors prove behavior and are not rewrite targets."

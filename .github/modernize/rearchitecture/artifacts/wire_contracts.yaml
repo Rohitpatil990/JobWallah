@@ -1,0 +1,49 @@
+contracts:
+  - name: auth-cookie-api
+    unit: auth
+    type: rest
+    stability: frozen
+    source_loc: "backend/routes/auth.route.js:6"
+    contract:
+      method: "POST"
+      path: "/api/auth/signup; /api/auth/login"
+      request: "{name,email,password}"
+      response: "{message,user}"
+      error: "{success:false,message,status,timestamp}"
+      auth: "JWT cookie named token"
+    target_contract:
+      method: "POST"
+      notes: "Preserve paths and JSON envelope while setting HttpOnly SameSite cookie."
+    semantic_divergence: []
+  - name: resume-api
+    unit: resume
+    type: rest
+    stability: frozen
+    source_loc: "backend/routes/resume.route.js:16"
+    contract:
+      method: "POST, GET, PUT, DELETE"
+      path: "/api/resume"
+      request: "Resume JSON or PDF download body"
+      response: "{message,resume/resumes}"
+      error: "404 on missing or non-owned resource"
+      auth: "JWT cookie"
+    target_contract:
+      method: "same HTTP verbs"
+      notes: "Preserve route paths and owner-scoped access."
+    semantic_divergence: []
+  - name: payment-api
+    unit: payments
+    type: rest
+    stability: frozen
+    source_loc: "backend/routes/payment.route.js:7"
+    contract:
+      method: "POST"
+      path: "/api/payment/create-order; /api/payment/verify"
+      request: "{razorpay_order_id,razorpay_payment_id,razorpay_signature}"
+      response: "{success,message,order/isPremium}"
+      error: "400 invalid signature; 429 not applicable"
+      auth: "JWT cookie"
+    target_contract:
+      method: "same HTTP verbs"
+      notes: "Signature verification remains server-side; frontend supplies callback values only."
+    semantic_divergence: []

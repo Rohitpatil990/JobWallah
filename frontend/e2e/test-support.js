@@ -50,10 +50,12 @@ export const test = base.extend({
       await page.goto('/signup')
       await page.getByPlaceholder('Enter your name').fill(account.name)
       await page.getByPlaceholder('Enter your email').fill(account.email)
-      await page.getByPlaceholder('Enter your password').fill(account.password)
+      await page.getByPlaceholder('Create a password').fill(account.password)
       await page.getByRole('button', { name: 'Create account' }).click()
       await expect(page.getByRole('button', { name: 'Logout' })).toBeVisible()
 
+      // Playwright's fixture callback is not a React Hook.
+      // eslint-disable-next-line react-hooks/rules-of-hooks
       await use(account)
     } finally {
       removeTestAccount(account.email)

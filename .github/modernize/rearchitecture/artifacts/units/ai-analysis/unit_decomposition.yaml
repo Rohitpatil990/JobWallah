@@ -1,0 +1,7 @@
+unit: ai-analysis
+commit: false
+candidate_splits:
+  - id: "backend/controllers/aiAnalysis.controller.js:4"
+    drivers: [concern_split]
+    rationale: "PDF extraction and AI analysis are separate integration concerns with independent failure contracts."
+    source_slice: {file: "backend/controllers/aiAnalysis.controller.js", lines: [4, 27]}

@@ -1,0 +1,7 @@
+unit: resume
+commit: false
+candidate_splits:
+  - id: "backend/controllers/resume.controller.js:97"
+    drivers: [concern_split]
+    rationale: "PDF generation is a distinct document-rendering concern from resume CRUD and can be isolated behind a service."
+    source_slice: {file: "backend/controllers/resume.controller.js", lines: [97, 260]}

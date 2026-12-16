@@ -1,0 +1,15 @@
+unit: ai-email
+bindings:
+  - type: route-declaration
+    name: "POST /api/ai/generate"
+    source_loc: "backend/routes/aiEmail.route.js:7"
+    target: "AiEmailController"
+    must_appear_in_target: true
+    notes: "JWT authenticated."
+runtime_config:
+  - key: GEMINI_API_KEY
+    source_loc: "backend/utils/geminiMail.js:4"
+    source: env
+    default_value: ""
+    must_appear_in_target: true
+    notes: "Gemini credentials."

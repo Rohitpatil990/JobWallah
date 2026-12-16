@@ -1,0 +1,7 @@
+unit: job-search
+commit: false
+candidate_splits:
+  - id: "backend/controllers/jobSearch.controller.js:58"
+    drivers: [concern_split, execution_model_split]
+    rationale: "Provider aggregation can be isolated from quota enforcement and result shaping."
+    source_slice: {file: "backend/controllers/jobSearch.controller.js", lines: [58, 78]}

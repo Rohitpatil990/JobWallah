@@ -1,180 +1,188 @@
 import { useState, useEffect, useCallback } from 'react'
-import { useNavigate, useParams, Link } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { FaArrowLeft, FaBriefcase } from 'react-icons/fa'
 import { useApplicationStore } from '../store/application.store.js'
 import { useReminderStore } from '../store/reminder.store.js'
 import ReminderForm from '../components/ReminderForm.jsx'
 import ReminderList from '../components/ReminderList.jsx'
+import Button from '../components/ui/Button.jsx'
+import PageHeader from '../components/ui/PageHeader.jsx'
 
 const EditApplication = () => {
-    const { id } = useParams()
-    const navigate = useNavigate()
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const { getApplicationById, updateApplication, loading, err } = useApplicationStore()
+  const { getReminderByApplication, reminders, clearReminders } = useReminderStore()
+  const [isLoadingApplication, setIsLoadingApplication] = useState(true)
+  const [applicationExists, setApplicationExists] = useState(true)
+  const [form, setForm] = useState({
+    company: '',
+    role: '',
+    status: 'Applied',
+    appliedDate: '',
+    notes: '',
+  })
 
-    const { getApplicationById, updateApplication, loading, err } = useApplicationStore()
-    const { getReminderByApplication, reminders, clearReminders } = useReminderStore()
-    const [form, setForm] = useState({
-        company: "",
-        role: "",
-        status: "Applied",
-        appliedDate: "",
-        notes: "",
-    })
+  const fetchReminders = useCallback(async () => {
+    await getReminderByApplication(id)
+  }, [getReminderByApplication, id])
 
-    const handleSubmit = async (e) => {
-        e.preventDefault()
-        const res = await updateApplication(id, form)
-        if (res) navigate("/applications")
+  useEffect(() => {
+    let active = true
+    setIsLoadingApplication(true)
+    setApplicationExists(true)
+
+    const fetchApplication = async () => {
+      try {
+        const application = await getApplicationById(id)
+        if (!active) return
+        if (!application) {
+          setApplicationExists(false)
+          return
+        }
+        setForm({
+          company: application.company || '',
+          role: application.role || '',
+          status: application.status || 'Applied',
+          notes: application.notes || '',
+          appliedDate: application.appliedDate ? application.appliedDate.split('T')[0] : '',
+        })
+      } finally {
+        if (active) setIsLoadingApplication(false)
+      }
     }
 
-    const fetchReminders = useCallback(async () => {
-        await getReminderByApplication(id)
-    }, [getReminderByApplication, id])
+    fetchApplication()
+    fetchReminders()
+    return () => {
+      active = false
+      clearReminders()
+    }
+  }, [id, getApplicationById, fetchReminders, clearReminders])
 
-    useEffect(() => {
-        const fetchApp = async () => {
-            const app = await getApplicationById(id)
-            if (app) {
-                setForm({
-                    company: app.company,
-                    role: app.role,
-                    status: app.status,
-                    notes: app.notes || "",
-                    appliedDate: app.appliedDate ? app.appliedDate.split('T')[0] : "",
-                })
-            }
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    const success = await updateApplication(id, {
+      ...form,
+      company: form.company.trim(),
+      role: form.role.trim(),
+    })
+    if (success) navigate('/applications')
+  }
+
+  return (
+    <main className="workspace-page form-page">
+      <PageHeader
+        eyebrow="Application tracker"
+        title="Edit Application"
+        description={applicationExists && !isLoadingApplication
+          ? `${form.role} at ${form.company}`
+          : 'Update the details and follow-up reminders for this application.'}
+        action={
+          <Link to="/applications" className="ui-button ui-button--secondary">
+            <FaArrowLeft aria-hidden="true" />
+            Back to Applications
+          </Link>
         }
-        fetchApp()
-        fetchReminders()
+      />
 
-        return () => clearReminders()
-    }, [id, getApplicationById, fetchReminders, clearReminders])
-
-    return (
-        <div className="min-h-screen bg-[#0a0a0a] pt-4 pb-8 px-4 sm:p-6">
-            <div className="max-w-4xl mx-auto">
-                <div className="mb-6 lg:mb-8">
-                    <Link
-                        to="/applications"
-                        className="text-green-400 hover:text-green-300 transition-colors duration-200 text-sm font-medium mb-4 inline-block"
-                    >
-                        ← Back to Applications
-                    </Link>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-white">Edit Application</h1>
-                </div>
-
-                <div className="grid lg:grid-cols-2 gap-6 lg:gap-8">
-                    <div className="bg-[#1a1a1a] border border-gray-700 rounded-lg p-4 sm:p-6 lg:p-8">
-                        <h2 className="text-lg sm:text-xl font-semibold text-white mb-6">Application Details</h2>
-                        <form onSubmit={handleSubmit} className="space-y-4 lg:space-y-6">
-                            <div className="grid grid-cols-1 gap-4 lg:gap-6">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-300 mb-2">
-                                        Company *
-                                    </label>
-                                    <input
-                                        type="text"
-                                        required
-                                        className="w-full px-4 py-3 bg-[#0a0a0a] border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200"
-                                        placeholder="e.g. Google, Microsoft"
-                                        value={form.company}
-                                        onChange={(e) => setForm({ ...form, company: e.target.value })}
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-300 mb-2">
-                                        Role *
-                                    </label>
-                                    <input
-                                        type="text"
-                                        required
-                                        className="w-full px-4 py-3 bg-[#0a0a0a] border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200"
-                                        placeholder="e.g. Software Engineer"
-                                        value={form.role}
-                                        onChange={(e) => setForm({ ...form, role: e.target.value })}
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-300 mb-2">
-                                        Status
-                                    </label>
-                                    <select
-                                        value={form.status}
-                                        onChange={(e) => setForm({ ...form, status: e.target.value })}
-                                        className="w-full px-4 py-3 bg-[#0a0a0a] border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200"
-                                    >
-                                        <option value="Applied">Applied</option>
-                                        <option value="Interview">Interview</option>
-                                        <option value="Offer">Offer</option>
-                                        <option value="Rejected">Rejected</option>
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-300 mb-2">
-                                        Applied Date
-                                    </label>
-                                    <input
-                                        type="date"
-                                        className="w-full px-4 py-3 bg-[#0a0a0a] border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200"
-                                        value={form.appliedDate}
-                                        onChange={(e) => setForm({ ...form, appliedDate: e.target.value })}
-                                    />
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-2">
-                                    Notes
-                                </label>
-                                <textarea
-                                    rows={4}
-                                    className="w-full px-4 py-3 bg-[#0a0a0a] border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 resize-none"
-                                    placeholder="Add any notes about this application..."
-                                    value={form.notes}
-                                    onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                                />
-                            </div>
-
-                            {err && (
-                                <div className="bg-red-500/20 border border-red-500/50 rounded-lg p-3">
-                                    <p className="text-red-200 text-sm text-center">{err}</p>
-                                </div>
-                            )}
-
-                            <button
-                                type="submit"
-                                disabled={loading}
-                                className="w-full py-3 px-4 bg-green-600 hover:bg-green-700 disabled:bg-green-800 disabled:cursor-not-allowed text-white font-semibold rounded-lg transition-all duration-200 transform hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 focus:ring-offset-transparent"
-                            >
-                                {loading ? (
-                                    <div className="flex items-center justify-center">
-                                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2"></div>
-                                        Updating...
-                                    </div>
-                                ) : (
-                                    "Update Application"
-                                )}
-                            </button>
-                        </form>
-                    </div>
-
-                    <div className="space-y-4 lg:space-y-6">
-                        <ReminderForm
-                            applicationId={id}
-                            onReminderAdded={fetchReminders}
-                        />
-                        <ReminderList
-                            reminders={reminders}
-                            onReminderUpdate={fetchReminders}
-                        />
-                    </div>
-                </div>
+      {isLoadingApplication ? (
+        <div className="surface-card application-editor-state" role="status">Loading application details…</div>
+      ) : !applicationExists ? (
+        <div className="page-alert" role="alert">{err || 'This application could not be found.'}</div>
+      ) : (
+        <div className="application-editor-grid">
+          <section className="surface-card application-editor">
+            <div className="application-editor__heading">
+              <span className="dashboard-stat__icon"><FaBriefcase aria-hidden="true" /></span>
+              <div>
+                <h2>Application Details</h2>
+                <p>Keep your opportunity details and progress up to date.</p>
+              </div>
             </div>
+            <form onSubmit={handleSubmit} className="application-editor__form">
+              <div>
+                <label className="form-label" htmlFor="application-company">Company *</label>
+                <input
+                  id="application-company"
+                  type="text"
+                  required
+                  maxLength={120}
+                  className="form-control"
+                  placeholder="e.g. Google, Microsoft"
+                  value={form.company}
+                  onChange={(event) => setForm({ ...form, company: event.target.value })}
+                />
+              </div>
+              <div>
+                <label className="form-label" htmlFor="application-role">Role *</label>
+                <input
+                  id="application-role"
+                  type="text"
+                  required
+                  maxLength={120}
+                  className="form-control"
+                  placeholder="e.g. Software Engineer"
+                  value={form.role}
+                  onChange={(event) => setForm({ ...form, role: event.target.value })}
+                />
+              </div>
+              <div className="application-editor__row">
+                <div>
+                  <label className="form-label" htmlFor="application-status">Status</label>
+                  <select
+                    id="application-status"
+                    value={form.status}
+                    onChange={(event) => setForm({ ...form, status: event.target.value })}
+                    className="form-control"
+                  >
+                    <option value="Applied">Applied</option>
+                    <option value="Interview">Interview</option>
+                    <option value="Offer">Offer</option>
+                    <option value="Rejected">Rejected</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="form-label" htmlFor="application-date">Applied date</label>
+                  <input
+                    id="application-date"
+                    type="date"
+                    value={form.appliedDate}
+                    onChange={(event) => setForm({ ...form, appliedDate: event.target.value })}
+                    className="form-control"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="form-label" htmlFor="application-notes">Notes</label>
+                <textarea
+                  id="application-notes"
+                  rows={5}
+                  maxLength={2000}
+                  className="form-control form-control--textarea"
+                  placeholder="Add any notes about this application..."
+                  value={form.notes}
+                  onChange={(event) => setForm({ ...form, notes: event.target.value })}
+                />
+              </div>
+              {err && <p className="page-alert" role="alert">{err}</p>}
+              <div className="application-editor__footer">
+                <span>Fields marked * are required.</span>
+                <Button type="submit" disabled={loading}>
+                  {loading ? 'Updating…' : 'Update Application'}
+                </Button>
+              </div>
+            </form>
+          </section>
+
+          <aside className="application-reminders">
+            <ReminderForm applicationId={id} onReminderAdded={fetchReminders} />
+            <ReminderList reminders={reminders} onReminderUpdate={fetchReminders} />
+          </aside>
         </div>
-    )
+      )}
+    </main>
+  )
 }
 
 export default EditApplication

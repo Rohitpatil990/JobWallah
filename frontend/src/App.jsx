@@ -38,23 +38,25 @@ const App = () => {
   return (
     <>
       <Navbar />
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/resume" element={<ResumeLanding />} />
-        <Route path="/resume/my-resumes" element={<MyResumes />} />
-        <Route path="/resume/create" element={<CreateResume />} />
-        <Route path="/analysis" element={<Analysis />} />
-        <Route path="/applications" element={<Application />} />
-        <Route path="/applications/new" element={<CreateApplication />} />
-        <Route path="/applications/:id" element={<EditApplication />} />
-        <Route path="/ai-email/:applicationId" element={<AiEmailGenerator />} />
-        <Route path="/ai-email" element={<AiEmailGenerator />} />
-        <Route path="/job-search" element={<JobSearch />} />
-        <Route path="/premium" element={<Premium />} />
-      </Routes>
+      <div className="theme-content">
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/resume" element={<ResumeLanding />} />
+          <Route path="/resume/my-resumes" element={<MyResumes />} />
+          <Route path="/resume/create" element={<CreateResume />} />
+          <Route path="/analysis" element={<Analysis />} />
+          <Route path="/applications" element={<Application />} />
+          <Route path="/applications/new" element={<CreateApplication />} />
+          <Route path="/applications/:id" element={<EditApplication />} />
+          <Route path="/ai-email/:applicationId" element={<AiEmailGenerator />} />
+          <Route path="/ai-email" element={<AiEmailGenerator />} />
+          <Route path="/job-search" element={<JobSearch />} />
+          <Route path="/premium" element={<Premium />} />
+        </Routes>
+      </div>
       <ToastContainer />
     </>
   )

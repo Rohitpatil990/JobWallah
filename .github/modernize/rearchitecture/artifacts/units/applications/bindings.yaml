@@ -1,0 +1,9 @@
+unit: applications
+bindings:
+  - type: route-declaration
+    name: "POST/GET/PUT/DELETE /api/application"
+    source_loc: "backend/routes/application.route.js:6"
+    target: "ApplicationController"
+    must_appear_in_target: true
+    notes: "Every route is authenticated."
+runtime_config: []

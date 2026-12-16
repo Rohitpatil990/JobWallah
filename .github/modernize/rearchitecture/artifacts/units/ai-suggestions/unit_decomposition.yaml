@@ -1,0 +1,7 @@
+unit: ai-suggestions
+commit: false
+candidate_splits:
+  - id: "backend/controllers/aiSuggestions.controller.js:3"
+    drivers: [concern_split]
+    rationale: "Gemini prompt construction and HTTP response handling are distinct integration concerns."
+    source_slice: {file: "backend/controllers/aiSuggestions.controller.js", lines: [3, 45]}

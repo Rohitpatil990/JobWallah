@@ -1,0 +1,31 @@
+modules:
+  - name: auth-cookie
+    kind: config
+    source_loc: "backend/utils/generateTokenAndSetCookie.js:5"
+    used_by_units: [auth]
+    fields:
+      - name: token
+        type: java.lang.String
+    god_class: false
+    split_candidate: false
+    migration_strategy: copy
+    notes: "JWT cookie transport is shared by all authenticated units but the auth module owns issuance."
+  - name: user-owner
+    kind: dto
+    source_loc: "backend/models/user.model.js:3"
+    used_by_units: [resume,applications,reminders,payments,job-search,ai-email]
+    fields:
+      - name: id
+        type: java.lang.String
+      - name: email
+        type: java.lang.String
+      - name: isPremium
+        type: boolean
+      - name: jobSearchCount
+        type: int
+      - name: lastJobSearch
+        type: java.time.Instant
+    god_class: false
+    split_candidate: false
+    migration_strategy: extract
+    notes: "Map to Spring UserPrincipal and User entity; do not trust frontend user ids."

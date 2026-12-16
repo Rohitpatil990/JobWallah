@@ -1,0 +1,23 @@
+unit: ai-analysis
+side_effects:
+  - source_loc: "backend/controllers/aiAnalysis.controller.js:4"
+    effect: "Extracts PDF text and calls Gemini for resume/job-description analysis."
+    must_preserve: true
+branches:
+  - source_loc: "backend/controllers/aiAnalysis.controller.js:7"
+    condition: "PDF or job description missing"
+    behavior: "Return 400."
+    must_preserve: true
+error_paths:
+  - source_loc: "backend/controllers/aiAnalysis.controller.js:19"
+    trigger: "PDF text extraction or Gemini failure"
+    outcome: "Return 400 for empty text or 500 for external errors."
+    contract: "HTTP 400/500 {message}"
+    must_preserve: true
+concurrency:
+  model: sync
+  tx_boundary:
+    source_loc: "backend/controllers/aiAnalysis.controller.js:4"
+    scope: "No database transaction."
+    isolation: "none"
+    must_preserve: false

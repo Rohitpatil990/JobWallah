@@ -1,0 +1,15 @@
+unit: auth
+bindings:
+  - type: route-declaration
+    name: "POST /api/auth/signup"
+    source_loc: "backend/routes/auth.route.js:6"
+    target: "AuthController.signup"
+    must_appear_in_target: true
+    notes: "Sets auth cookie."
+runtime_config:
+  - key: JWT_SECRET
+    source_loc: "backend/middlewares/verifyToken.js:8"
+    source: env
+    default_value: ""
+    must_appear_in_target: true
+    notes: "JWT signing and validation secret."

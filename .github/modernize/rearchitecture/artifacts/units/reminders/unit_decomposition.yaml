@@ -1,0 +1,7 @@
+unit: reminders
+commit: false
+candidate_splits:
+  - id: "backend/utils/reminder.job.js:5"
+    drivers: [execution_model_split, concern_split]
+    rationale: "Scheduled delivery and REST reminder CRUD have different execution lifecycles and failure semantics."
+    source_slice: {file: "backend/utils/reminder.job.js", lines: [5, 40]}

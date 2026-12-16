@@ -1,0 +1,9 @@
+unit: health
+bindings:
+  - type: route-declaration
+    name: "GET /api/health"
+    source_loc: "backend/routes/health.route.js:5"
+    target: "HealthController"
+    must_appear_in_target: true
+    notes: "Unauthenticated."
+runtime_config: []

@@ -1,0 +1,7 @@
+unit: ai-email
+commit: false
+candidate_splits:
+  - id: "backend/controllers/aiEmail.controller.js:5"
+    drivers: [concern_split]
+    rationale: "Application lookup and email prompt generation can be separate application and integration concerns."
+    source_slice: {file: "backend/controllers/aiEmail.controller.js", lines: [5, 50]}

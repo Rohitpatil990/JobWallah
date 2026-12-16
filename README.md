@@ -107,7 +107,7 @@ The backend-specific `backend-springboot/.env.example` is a reference for runnin
 | `DB_USERNAME`, `DB_PASSWORD` | MySQL credentials |
 | `JWT_SECRET` | Private signing secret; use at least 32 characters |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated allowed frontend origins |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini API access for AI features; set a valid key to use resume analysis, suggestions, and AI email drafts. The model defaults to `gemini-3.8-flash`. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini API access for AI features; set a valid key to use resume analysis, suggestions, and AI email drafts. The model defaults to `gemini-3.1-flash-lite`. |
 | `SERPAPI_API_KEY` | Optional Google Jobs search |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Optional Razorpay integration |
 | `MAIL_HOST`, `MAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, `MAIL_ENABLED` | Optional reminder email delivery; disabled by default in Compose |

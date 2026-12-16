@@ -12,7 +12,7 @@ const SkillsEditor = ({ data, onChange }) => {
 
     const handleAdd = () => {
         setShowSection(true)
-        onChange({ languages: ['JavaScript'], frameworks: ['React'], aiTools: [], databases: ['MongoDB'], coreCS: ['Data Structures'] })
+        onChange({ languages: [], frameworks: [], aiTools: [], databases: [], coreCS: [] })
     }
 
     if (!showSection) {

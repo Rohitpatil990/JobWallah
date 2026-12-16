@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import { FaMagic } from 'react-icons/fa'
 import AIModal from '../AIModal'
 import { useToastStore } from '../../../store/toast.store'
+import Button from '../../ui/Button.jsx'
 
 const SummaryEditor = ({ data, onChange }) => {
     const { showToast } = useToastStore()
-    const [showSection, setShowSection] = useState(!!data)
+    const [showSection, setShowSection] = useState(true)
     const [aiModalOpen, setAiModalOpen] = useState(false)
 
     const handleDelete = () => {
@@ -14,7 +16,7 @@ const SummaryEditor = ({ data, onChange }) => {
 
     const handleAdd = () => {
         setShowSection(true)
-        onChange('I am a web developer having expertise in frontend development and experience in back-end development.')
+        onChange('')
     }
 
     const handleAIClick = () => {
@@ -44,14 +46,15 @@ const SummaryEditor = ({ data, onChange }) => {
             <div className="flex justify-between items-center mb-4 pr-4">
                 <h3 className="text-lg font-semibold text-white">Professional Summary</h3>
                 <div className="flex space-x-2">
-                    <button onClick={handleAIClick} className="text-xs bg-linear-to-r from-purple-600 to-blue-600 text-white px-3 py-1 rounded hover:from-purple-700 hover:to-blue-700 transition">
-                        ✨ Use AI
-                    </button>
-                    <button onClick={handleDelete} className="px-3 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700 transition-colors">Delete Section</button>
+                    <Button variant="secondary" onClick={handleAIClick}>
+                        <FaMagic aria-hidden="true" />
+                        Use AI
+                    </Button>
+                    <Button variant="danger" onClick={handleDelete}>Delete Section</Button>
                 </div>
             </div>
             <div className="pr-4">
-                <textarea value={data} onChange={(e) => onChange(e.target.value)} rows="4" className="w-full bg-[#1a1a1a] border border-gray-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent resize-none" placeholder="Write a brief summary..." />
+                <textarea value={data} onChange={(e) => onChange(e.target.value)} rows="4" className="form-control form-control--textarea" placeholder="Write a brief summary..." />
             </div>
 
             <AIModal

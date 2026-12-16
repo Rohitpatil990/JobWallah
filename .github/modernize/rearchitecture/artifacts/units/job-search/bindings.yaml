@@ -1,0 +1,15 @@
+unit: job-search
+bindings:
+  - type: route-declaration
+    name: "POST /api/jobs/search"
+    source_loc: "backend/routes/jobSearch.route.js:7"
+    target: "JobSearchController"
+    must_appear_in_target: true
+    notes: "JWT authenticated."
+runtime_config:
+  - key: SERPAPI_API_KEY
+    source_loc: "backend/utils/serpApiJobs.js:5"
+    source: env
+    default_value: ""
+    must_appear_in_target: true
+    notes: "Optional fallback provider."

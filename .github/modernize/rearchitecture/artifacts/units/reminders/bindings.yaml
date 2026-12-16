@@ -1,0 +1,15 @@
+unit: reminders
+bindings:
+  - type: convention
+    name: "@Scheduled fixedRate 5 minutes"
+    source_loc: "backend/utils/reminder.job.js:5"
+    target: "ReminderScheduler"
+    must_appear_in_target: true
+    notes: "Scheduled task must avoid duplicate email sends."
+runtime_config:
+  - key: MAIL_HOST
+    source_loc: "backend/utils/email.service.js:6"
+    source: env
+    default_value: smtp.gmail.com
+    must_appear_in_target: true
+    notes: "SMTP transport."

@@ -1,80 +1,92 @@
 import { useState } from 'react'
+import { FaBell } from 'react-icons/fa'
 import { useReminderStore } from '../store/reminder.store.js'
+import Button from './ui/Button.jsx'
 
 const ReminderForm = ({ applicationId, onReminderAdded }) => {
-  const [title, setTitle] = useState("")
-  const [remindAt, setRemindAt] = useState("")
-
+  const [title, setTitle] = useState('')
+  const [remindAt, setRemindAt] = useState('')
+  const [validationError, setValidationError] = useState('')
   const { createReminder, loading, err, clearError } = useReminderStore()
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
+  const handleSubmit = async (event) => {
+    event.preventDefault()
     clearError()
+    if (!title.trim()) {
+      setValidationError('Enter a reminder title.')
+      return
+    }
+    setValidationError('')
+    const remindAtDate = new Date(remindAt)
+    if (Number.isNaN(remindAtDate.getTime())) {
+      setValidationError('Choose a valid reminder date and time.')
+      return
+    }
 
     try {
       const success = await createReminder({
-        title,
-        remindAt: new Date(remindAt).toISOString(),
+        title: title.trim(),
+        remindAt: remindAtDate.toISOString(),
         applicationId
       })
 
       if (success) {
-        setTitle("")
-        setRemindAt("")
-        if (onReminderAdded) onReminderAdded()
+        setTitle('')
+        setRemindAt('')
+        await onReminderAdded?.()
       }
     } catch {
-      return
+      // The store exposes the API error in the form.
     }
   }
 
   return (
-    <div className="bg-[#1a1a1a] border border-gray-700 rounded-lg p-4 sm:p-6">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <h3 className="text-lg font-semibold text-white mb-4">Add Reminder</h3>
-
+    <section className="reminder-panel surface-card">
+      <div className="reminder-panel__heading">
+        <span className="dashboard-stat__icon"><FaBell aria-hidden="true" /></span>
         <div>
-          <label className="block text-sm font-medium text-gray-300 mb-2">
-            Reminder Title
-          </label>
+          <h2>Add Reminder</h2>
+          <p>Set a follow-up date for this application.</p>
+        </div>
+      </div>
+      <form onSubmit={handleSubmit} className="reminder-form">
+        <div>
+          <label className="form-label" htmlFor="reminder-title">Reminder title</label>
           <input
+            id="reminder-title"
             type="text"
-            className="w-full px-4 py-3 bg-[#0a0a0a] border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200"
-            placeholder='e.g. Follow up on application'
+            placeholder="e.g. Follow up with the recruiter"
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(event) => {
+              setTitle(event.target.value)
+              setValidationError('')
+            }}
+            className="form-control"
+            maxLength={120}
             required
           />
         </div>
-
         <div>
-          <label className="block text-sm font-medium text-gray-300 mb-2">
-            Remind At
-          </label>
+          <label className="form-label" htmlFor="reminder-date">Remind me at</label>
           <input
+            id="reminder-date"
             type="datetime-local"
-            className="w-full px-4 py-3 bg-[#0a0a0a] border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200"
             value={remindAt}
-            onChange={(e) => setRemindAt(e.target.value)}
+            onChange={(event) => {
+              setRemindAt(event.target.value)
+              setValidationError('')
+            }}
+            className="form-control"
             required
           />
         </div>
-
-        {err && (
-          <div className="bg-red-500/20 border border-red-500/50 rounded-lg p-3">
-            <p className="text-red-200 text-sm">{err}</p>
-          </div>
-        )}
-
-        <button
-          type='submit'
-          disabled={loading}
-          className="w-full py-3 px-4 bg-green-600 hover:bg-green-700 disabled:bg-green-800 disabled:cursor-not-allowed text-white font-semibold rounded-lg transition-all duration-200"
-        >
-          {loading ? "Adding..." : "Add Reminder"}
-        </button>
+        {validationError && <p className="page-alert" role="alert">{validationError}</p>}
+        {err && <p className="page-alert" role="alert">{err}</p>}
+        <Button type="submit" disabled={loading}>
+          {loading ? 'Adding reminder…' : 'Add Reminder'}
+        </Button>
       </form>
-    </div>
+    </section>
   )
 }
 

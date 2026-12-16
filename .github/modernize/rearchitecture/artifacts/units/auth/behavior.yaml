@@ -1,0 +1,23 @@
+unit: auth
+side_effects:
+  - source_loc: "backend/controllers/auth.controller.js:6"
+    effect: "Signup creates a bcrypt password hash and JWT cookie."
+    must_preserve: true
+branches:
+  - source_loc: "backend/controllers/auth.controller.js:34"
+    condition: "Email not found or password mismatch"
+    behavior: "Return 400 with Sign up first or Wrong credentials."
+    must_preserve: true
+error_paths:
+  - source_loc: "backend/controllers/auth.controller.js:34"
+    trigger: "Invalid credentials"
+    outcome: "Return 400 with message"
+    contract: "HTTP 400 {message}"
+    must_preserve: true
+concurrency:
+  model: sync
+  tx_boundary:
+    source_loc: "backend/controllers/auth.controller.js:4"
+    scope: "User lookup/create plus password hashing and token issuance."
+    isolation: "database-default"
+    must_preserve: false

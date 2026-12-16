@@ -1,0 +1,21 @@
+unit: payments
+bindings:
+  - type: di-registration
+    name: "Razorpay REST client"
+    source_loc: "backend/controllers/payment.controller.js:11"
+    target: "PaymentIntegration"
+    must_appear_in_target: true
+    notes: "Use server-side key secret only."
+runtime_config:
+  - key: RAZORPAY_KEY_ID
+    source_loc: "backend/controllers/payment.controller.js:11"
+    source: env
+    default_value: ""
+    must_appear_in_target: true
+    notes: "Public key id."
+  - key: RAZORPAY_KEY_SECRET
+    source_loc: "backend/controllers/payment.controller.js:74"
+    source: env
+    default_value: ""
+    must_appear_in_target: true
+    notes: "Secret for HMAC verification."

@@ -1,0 +1,20 @@
+seams:
+  - id: backend-springboot/src/main/java/com/jobwallah/auth/AuthController.java:1
+    description: "React frontend is frozen while Express protocol is moved to Spring."
+    source: declared
+    cut_between:
+      migrated_side: auth
+      frozen_side: frontend
+    protocol_shift: {from: express-rest, to: spring-rest}
+    frozen_side_rule: "Do not refactor frontend API behavior unless required for environment URL compatibility."
+    bridge_points:
+      - at: "frontend/src/utils/axios.js"
+        from_form: "http://localhost:5000"
+        to_form: "environment/base URL http://localhost:8080 or deployed Spring origin"
+        mapping_rule: "Replace the frontend Axios baseURL with a VITE_API_BASE_URL-compatible value while retaining /api paths."
+        edge_cases:
+          - "Missing VITE_API_BASE_URL falls back to http://localhost:8080."
+          - "Production origin must enable credentials and CORS."
+        idempotency_retry: "No write retry in the browser bridge."
+        fallback: "Surface existing frontend loading/error states."
+        must_preserve: true

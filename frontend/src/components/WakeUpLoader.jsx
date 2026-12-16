@@ -35,7 +35,7 @@ const WakeUpLoader = () => {
         <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
             <div className="text-center space-y-10 px-6 max-w-2xl">
                 <div className="mb-10">
-                    <img src="/assets/logo.png" alt="JobWallah" className="h-24 mx-auto" />
+                    <img src="/assets/logo2.png" alt="JobWallah" className="h-24 w-auto mx-auto" />
                 </div>
 
                 <div className="w-16 h-16 mx-auto mb-8">

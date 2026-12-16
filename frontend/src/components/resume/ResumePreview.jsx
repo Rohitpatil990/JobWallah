@@ -1,10 +1,8 @@
 const ResumePreview = ({ resumeData }) => {
     return (
-        <div className="w-3/5 bg-[#0a0a0a] overflow-y-auto">
-            <div className="p-8 bg-[#0a0a0a]">
-                {/* Dark interface with white resume content */}
-                <div className="max-w-4xl mx-auto bg-[#0a0a0a]">
-                    <div className="bg-white shadow-2xl p-12" id="resume-content">
+        <section className="resume-preview" aria-label="Live resume preview">
+            <div className="resume-preview__frame">
+                    <div className="resume-preview__paper" id="resume-content">
                         <div className="text-center mb-6">
                             <h1 className="text-2xl font-bold mb-2 text-black">{resumeData.personalInfo.name}</h1>
                             <div className="text-sm text-gray-600">{[resumeData.personalInfo.phone, resumeData.personalInfo.email, resumeData.personalInfo.linkedin, resumeData.personalInfo.github].filter(Boolean).join(' | ')}</div>
@@ -98,9 +96,8 @@ const ResumePreview = ({ resumeData }) => {
                             </div>
                         )}
                     </div>
-                </div>
             </div>
-        </div>
+        </section>
     )
 }
 

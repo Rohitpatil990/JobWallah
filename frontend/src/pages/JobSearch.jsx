@@ -1,281 +1,219 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useJobSearchStore } from '../store/jobSearch.store.js';
-import { useToastStore } from '../store/toast.store.js';
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { FaBriefcase, FaExternalLinkAlt, FaMapMarkerAlt, FaSearch } from 'react-icons/fa'
+import { useJobSearchStore } from '../store/jobSearch.store.js'
+import { useToastStore } from '../store/toast.store.js'
+import Button from '../components/ui/Button.jsx'
+import PageHeader from '../components/ui/PageHeader.jsx'
+
+const initialForm = {
+  keyword: '',
+  location: '',
+  jobType: '',
+  remoteFilter: '',
+  experienceLevel: '',
+  dateSincePosted: 'past Week'
+}
 
 const JobSearch = () => {
-    const { jobs, isLoading, searchesRemaining, searchJobs } = useJobSearchStore();
-    const { showToast } = useToastStore();
-    const [formData, setFormData] = useState({
-        keyword: '',
-        location: '',
-        jobType: '',
-        remoteFilter: '',
-        experienceLevel: '',
-        dateSincePosted: 'past Week'
-    });
+  const location = useLocation()
+  const { jobs, isLoading, searchesRemaining, error, searchJobs } = useJobSearchStore()
+  const { showToast } = useToastStore()
+  const [formData, setFormData] = useState(() => ({
+    ...initialForm,
+    ...location.state?.search
+  }))
 
-    const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
-    };
+  useEffect(() => {
+    const search = location.state?.search
+    if (!search?.keyword) return
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        try {
-            const result = await searchJobs(formData);
-            if (result?.data?.searchesRemaining !== null) {
-                console.log(`Searches remaining today: ${result.data.searchesRemaining}`);
-            }
-        } catch (error) {
-            console.error('Search failed:', error);
-            showToast(error.response?.data?.message || 'Search failed', 'error');
-        }
-    };
+    searchJobs({ ...initialForm, ...search }).catch((searchError) => {
+      showToast(searchError.response?.data?.message || 'Search failed', 'error')
+    })
+  }, [location.key, location.state, searchJobs, showToast])
 
-    return (
-        <div className="min-h-screen bg-[#0a0a0a] pt-4 pb-8 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-7xl mx-auto">
-                <h1 className="text-2xl sm:text-3xl font-bold text-white mb-6 lg:mb-8">Job Search</h1>
+  const handleChange = (event) => {
+    const { name, value } = event.target
+    setFormData(current => ({ ...current, [name]: value }))
+  }
 
-                {searchesRemaining !== null && (
-                    <div className={`border rounded-lg p-4 mb-6 ${searchesRemaining === 'unlimited'
-                        ? 'bg-yellow-900/20 border-yellow-600'
-                        : searchesRemaining === 0
-                            ? 'bg-red-900/20 border-red-600'
-                            : 'bg-blue-900/20 border-blue-600'
-                        }`}>
-                        {searchesRemaining === 'unlimited' ? (
-                            <div className="flex items-center justify-between">
-                                <p className="text-yellow-300 text-sm sm:text-base">
-                                    <span className="font-bold">Premium Member:</span> Unlimited searches available!
-                                </p>
-                                <span className="px-3 py-1 bg-yellow-500 text-black text-xs font-bold rounded-full">
-                                    PREMIUM
-                                </span>
-                            </div>
-                        ) : searchesRemaining === 0 ? (
-                            <div className="text-center">
-                                <p className="text-red-300 text-sm sm:text-base mb-3">
-                                    Daily search limit reached. Upgrade to premium for unlimited searches!
-                                </p>
-                                <Link
-                                    to="/premium"
-                                    className="inline-block px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-black font-medium rounded-lg transition-colors text-sm"
-                                >
-                                    Upgrade to Premium
-                                </Link>
-                            </div>
-                        ) : (
-                            <div className="flex items-center justify-between">
-                                <p className="text-blue-300 text-sm sm:text-base">
-                                    Searches remaining today: <span className="font-bold">{searchesRemaining}/3</span>
-                                </p>
-                                <Link
-                                    to="/premium"
-                                    className="text-yellow-400 hover:text-yellow-300 text-xs font-medium transition-colors"
-                                >
-                                    Get Unlimited →
-                                </Link>
-                            </div>
-                        )}
-                    </div>
-                )}
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    try {
+      await searchJobs(formData)
+    } catch (searchError) {
+      showToast(searchError.response?.data?.message || 'Search failed', 'error')
+    }
+  }
 
-                <div className="bg-[#1a1a1a] border border-gray-700 rounded-lg p-4 sm:p-6 mb-6 lg:mb-8">
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-2">
-                                    Job Title / Keywords *
-                                </label>
-                                <input
-                                    type="text"
-                                    name="keyword"
-                                    value={formData.keyword}
-                                    onChange={handleChange}
-                                    placeholder="e.g. Software Engineer"
-                                    className="w-full px-4 py-2 bg-[#0a0a0a] border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm sm:text-base"
-                                    required
-                                />
-                            </div>
+  return (
+    <main className="workspace-page job-search-page">
+      <PageHeader
+        eyebrow="Discover opportunities"
+        title="Job Search"
+        description="Search current listings by role, location, and the filters supported by your provider."
+      />
 
-                            <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-2">
-                                    Location
-                                </label>
-                                <input
-                                    type="text"
-                                    name="location"
-                                    value={formData.location}
-                                    onChange={handleChange}
-                                    placeholder="e.g. India, New York"
-                                    className="w-full px-4 py-2 bg-[#0a0a0a] border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm sm:text-base"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-2">
-                                    Job Type
-                                </label>
-                                <select
-                                    name="jobType"
-                                    value={formData.jobType}
-                                    onChange={handleChange}
-                                    className="w-full px-4 py-2 bg-[#0a0a0a] border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm sm:text-base"
-                                >
-                                    <option value="">Any</option>
-                                    <option value="full time">Full Time</option>
-                                    <option value="part time">Part Time</option>
-                                    <option value="contract">Contract</option>
-                                    <option value="internship">Internship</option>
-                                    <option value="temporary">Temporary</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-2">
-                                    Work Mode
-                                </label>
-                                <select
-                                    name="remoteFilter"
-                                    value={formData.remoteFilter}
-                                    onChange={handleChange}
-                                    className="w-full px-4 py-2 bg-[#0a0a0a] border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm sm:text-base"
-                                >
-                                    <option value="">Any</option>
-                                    <option value="remote">Remote</option>
-                                    <option value="on site">On Site</option>
-                                    <option value="hybrid">Hybrid</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-2">
-                                    Experience Level
-                                </label>
-                                <select
-                                    name="experienceLevel"
-                                    value={formData.experienceLevel}
-                                    onChange={handleChange}
-                                    className="w-full px-4 py-2 bg-[#0a0a0a] border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm sm:text-base"
-                                >
-                                    <option value="">Any</option>
-                                    <option value="internship">Internship</option>
-                                    <option value="entry level">Entry Level</option>
-                                    <option value="associate">Associate</option>
-                                    <option value="senior">Senior</option>
-                                    <option value="director">Director</option>
-                                    <option value="executive">Executive</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-gray-300 mb-2">
-                                    Date Posted
-                                </label>
-                                <select
-                                    name="dateSincePosted"
-                                    value={formData.dateSincePosted}
-                                    onChange={handleChange}
-                                    className="w-full px-4 py-2 bg-[#0a0a0a] border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-green-500 focus:border-transparent text-sm sm:text-base"
-                                >
-                                    <option value="24hr">Past 24 Hours</option>
-                                    <option value="past Week">Past Week</option>
-                                    <option value="past month">Past Month</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <button
-                            type="submit"
-                            disabled={isLoading}
-                            className="w-full bg-green-600 text-white py-3 px-6 rounded-lg hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed transition-colors font-medium text-sm sm:text-base"
-                        >
-                            {isLoading ? 'Searching...' : 'Search Jobs'}
-                        </button>
-                    </form>
-                </div>
-
-                {jobs.length > 0 && (
-                    <div>
-                        <h2 className="text-2xl font-semibold text-white mb-6">
-                            Found {jobs.length} Jobs
-                        </h2>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {jobs.map((job, index) => (
-                                <div
-                                    key={index}
-                                    className="bg-[#1a1a1a] border border-gray-700 rounded-lg p-6 hover:border-green-500 transition-all duration-200 cursor-pointer transform hover:scale-[1.02] h-fit"
-                                    onClick={() => job.applyLink && window.open(job.applyLink, '_blank')}
-                                >
-                                    <div className="flex justify-between items-start mb-3">
-                                        <div className="flex-1">
-                                            <h3 className="text-lg font-semibold text-white mb-1 hover:text-green-400 transition-colors line-clamp-2">
-                                                {job.title}
-                                            </h3>
-                                            <p className="text-base text-gray-300 mb-2">{job.company}</p>
-                                        </div>
-                                        <span className={`px-2 py-1 rounded-full text-xs font-medium shrink-0 ml-2 ${job.source === 'linkedin'
-                                            ? 'bg-blue-900/30 text-blue-300 border border-blue-600'
-                                            : 'bg-red-900/30 text-red-300 border border-red-600'
-                                            }`}>
-                                            {job.source === 'linkedin' ? 'LinkedIn' : 'Google'}
-                                        </span>
-                                    </div>
-
-                                    <div className="flex flex-wrap gap-2 text-sm text-gray-400 mb-3">
-                                        {job.location && (
-                                            <span className="flex items-center">
-                                                <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                </svg>
-                                                {job.location}
-                                            </span>
-                                        )}
-                                        {job.jobType && (
-                                            <span className="px-2 py-1 bg-blue-900/30 text-blue-300 rounded border border-blue-600">
-                                                {job.jobType}
-                                            </span>
-                                        )}
-                                        {job.salary && (
-                                            <span className="px-2 py-1 bg-green-900/30 text-green-300 rounded border border-green-600">
-                                                {job.salary}
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    {job.description && (
-                                        <p className="text-gray-400 mb-4 line-clamp-3 text-sm">
-                                            {job.description}
-                                        </p>
-                                    )}
-
-                                    {job.postedDate && (
-                                        <div className="mt-auto">
-                                            <span className="text-xs text-gray-500">
-                                                Posted: {job.postedDate}
-                                            </span>
-                                        </div>
-                                    )}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
-
-                {!isLoading && jobs.length === 0 && (
-                    <div className="text-center py-12">
-                        <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                        </svg>
-                        <h3 className="mt-2 text-sm font-medium text-white">No jobs found</h3>
-                        <p className="mt-1 text-sm text-gray-400">Start searching for your dream job!</p>
-                    </div>
-                )}
-            </div>
+      {searchesRemaining !== null && (
+        <div className={`search-limit ${searchesRemaining === 'unlimited' ? 'search-limit--premium' : ''}`}>
+          <div>
+            <strong>
+              {searchesRemaining === 'unlimited'
+                ? 'Premium search access'
+                : `${searchesRemaining} of 3 searches remaining today`}
+            </strong>
+            <span>
+              {searchesRemaining === 'unlimited'
+                ? 'You have unlimited job searches.'
+                : 'Daily search allowance for the free plan.'}
+            </span>
+          </div>
+          {searchesRemaining !== 'unlimited' && (
+            <Link to="/premium" className="text-link">Explore Premium</Link>
+          )}
         </div>
-    );
-};
+      )}
 
-export default JobSearch;
+      <form className="job-search-form surface-card" onSubmit={handleSubmit}>
+        <div className="job-search-form__heading">
+          <span className="dashboard-stat__icon"><FaSearch aria-hidden="true" /></span>
+          <div>
+            <h2>Search jobs</h2>
+            <p>Use a title or skill, then narrow the listings with available filters.</p>
+          </div>
+        </div>
+
+        <div className="job-search-form__fields">
+          <div className="job-search-form__keyword">
+            <label className="form-label" htmlFor="job-keyword">Job title or keywords *</label>
+            <input
+              id="job-keyword"
+              type="text"
+              name="keyword"
+              value={formData.keyword}
+              onChange={handleChange}
+              placeholder="e.g. Software Engineer"
+              className="form-control"
+              required
+            />
+          </div>
+          <div>
+            <label className="form-label" htmlFor="job-location">Location</label>
+            <input
+              id="job-location"
+              type="text"
+              name="location"
+              value={formData.location}
+              onChange={handleChange}
+              placeholder="City, region, or remote"
+              className="form-control"
+            />
+          </div>
+          <div>
+            <label className="form-label" htmlFor="job-type">Job type</label>
+            <select id="job-type" name="jobType" value={formData.jobType} onChange={handleChange} className="form-control">
+              <option value="">Any</option>
+              <option value="full time">Full time</option>
+              <option value="part time">Part time</option>
+              <option value="contract">Contract</option>
+              <option value="internship">Internship</option>
+              <option value="temporary">Temporary</option>
+            </select>
+          </div>
+          <div>
+            <label className="form-label" htmlFor="job-work-mode">Work mode</label>
+            <select id="job-work-mode" name="remoteFilter" value={formData.remoteFilter} onChange={handleChange} className="form-control">
+              <option value="">Any</option>
+              <option value="remote">Remote</option>
+              <option value="on site">On site</option>
+              <option value="hybrid">Hybrid</option>
+            </select>
+          </div>
+          <div>
+            <label className="form-label" htmlFor="job-experience">Experience level</label>
+            <select id="job-experience" name="experienceLevel" value={formData.experienceLevel} onChange={handleChange} className="form-control">
+              <option value="">Any</option>
+              <option value="internship">Internship</option>
+              <option value="entry level">Entry level</option>
+              <option value="associate">Associate</option>
+              <option value="senior">Senior</option>
+              <option value="director">Director</option>
+              <option value="executive">Executive</option>
+            </select>
+          </div>
+          <div>
+            <label className="form-label" htmlFor="job-posted">Date posted</label>
+            <select id="job-posted" name="dateSincePosted" value={formData.dateSincePosted} onChange={handleChange} className="form-control">
+              <option value="24hr">Past 24 hours</option>
+              <option value="past Week">Past week</option>
+              <option value="past month">Past month</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="job-search-form__footer">
+          <span>Listings are provided by the configured job-search service.</span>
+          <Button type="submit" disabled={isLoading}>
+            <FaSearch aria-hidden="true" />
+            {isLoading ? 'Searching…' : 'Search jobs'}
+          </Button>
+        </div>
+      </form>
+
+      {error && <p className="page-alert" role="alert">{error}</p>}
+
+      {jobs.length > 0 ? (
+        <section className="job-results">
+          <div className="job-results__heading">
+            <div>
+              <p className="page-eyebrow">Search results</p>
+              <h2>{jobs.length} {jobs.length === 1 ? 'listing' : 'listings'}</h2>
+            </div>
+          </div>
+          <div className="job-results__grid">
+            {jobs.map((job, index) => (
+              <article className="job-card surface-card" key={`${job.title}-${job.company}-${index}`}>
+                <div className="job-card__top">
+                  <span className="job-card__mark">{job.company?.charAt(0)?.toUpperCase() || <FaBriefcase aria-hidden="true" />}</span>
+                  {job.source && <span className="job-card__source">{job.source}</span>}
+                </div>
+                <h3>{job.title}</h3>
+                <p className="job-card__company">{job.company}</p>
+                <div className="job-card__details">
+                  {job.location && <span><FaMapMarkerAlt aria-hidden="true" />{job.location}</span>}
+                  {job.jobType && <span>{job.jobType}</span>}
+                  {job.salary && <span>{job.salary}</span>}
+                </div>
+                {job.description && <p className="job-card__description">{job.description}</p>}
+                {job.postedDate && <p className="job-card__posted">Posted {job.postedDate}</p>}
+                {job.applyLink && (
+                  <a
+                    className="ui-button ui-button--secondary job-card__apply"
+                    href={job.applyLink}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    View listing <FaExternalLinkAlt aria-hidden="true" />
+                  </a>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : isLoading ? (
+        <div className="page-loading" role="status">Finding relevant listings…</div>
+      ) : (
+        <div className="job-search-empty empty-state">
+          <div>
+            <span className="empty-state__icon"><FaSearch aria-hidden="true" /></span>
+            <h2>Start with a role or skill</h2>
+            <p>Search results will appear here when you submit a query.</p>
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}
+
+export default JobSearch

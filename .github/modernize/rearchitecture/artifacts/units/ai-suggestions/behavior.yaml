@@ -1,0 +1,23 @@
+unit: ai-suggestions
+side_effects:
+  - source_loc: "backend/controllers/aiSuggestions.controller.js:3"
+    effect: "Calls Gemini to improve content or summary."
+    must_preserve: true
+branches:
+  - source_loc: "backend/controllers/aiSuggestions.controller.js:5"
+    condition: "Missing content or point count outside 1-10"
+    behavior: "Return 400."
+    must_preserve: true
+error_paths:
+  - source_loc: "backend/controllers/aiSuggestions.controller.js:18"
+    trigger: "Gemini failure or invalid response"
+    outcome: "Return 500 with external error message."
+    contract: "HTTP 500 {message}"
+    must_preserve: true
+concurrency:
+  model: sync
+  tx_boundary:
+    source_loc: "backend/controllers/aiSuggestions.controller.js:3"
+    scope: "No database transaction."
+    isolation: "none"
+    must_preserve: false

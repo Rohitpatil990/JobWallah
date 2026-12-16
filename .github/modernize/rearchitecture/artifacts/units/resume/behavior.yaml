@@ -1,0 +1,23 @@
+unit: resume
+side_effects:
+  - source_loc: "backend/controllers/resume.controller.js:4"
+    effect: "Creates, replaces, or deletes a resume owned by the authenticated user."
+    must_preserve: true
+branches:
+  - source_loc: "backend/controllers/resume.controller.js:55"
+    condition: "Resume missing or not owned"
+    behavior: "Return 404."
+    must_preserve: true
+error_paths:
+  - source_loc: "backend/controllers/resume.controller.js:97"
+    trigger: "PDF generation failure"
+    outcome: "Return 500"
+    contract: "HTTP 500 {message}"
+    must_preserve: true
+concurrency:
+  model: sync
+  tx_boundary:
+    source_loc: "backend/controllers/resume.controller.js:55"
+    scope: "Resume replacement and child-row cascade updates."
+    isolation: "database-default"
+    must_preserve: true

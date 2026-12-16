@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { FaMagic } from 'react-icons/fa'
 import AIModal from '../AIModal'
 import { useToastStore } from '../../../store/toast.store'
+import Button from '../../ui/Button.jsx'
 
 const ExperienceEditor = ({ data, onChange }) => {
     const { showToast } = useToastStore()
@@ -58,9 +60,10 @@ const ExperienceEditor = ({ data, onChange }) => {
                             <div>
                                 <div className="flex justify-between items-center mb-4">
                                     <label className="block text-sm font-medium text-gray-300">Responsibilities</label>
-                                    <button onClick={() => handleAIClick(index)} className="text-xs bg-linear-to-r from-purple-600 to-blue-600 text-white px-3 py-1 rounded hover:from-purple-700 hover:to-blue-700 transition">
-                                        ✨ Use AI
-                                    </button>
+                                    <Button variant="secondary" onClick={() => handleAIClick(index)}>
+                                        <FaMagic aria-hidden="true" />
+                                        Use AI
+                                    </Button>
                                 </div>
                                 {exp.bullets.map((bullet, bulletIndex) => (
                                     <div key={bulletIndex} className="flex mb-4">

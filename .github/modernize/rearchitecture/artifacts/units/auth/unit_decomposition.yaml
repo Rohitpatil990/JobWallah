@@ -1,0 +1,7 @@
+unit: auth
+commit: false
+candidate_splits:
+  - id: "backend/controllers/auth.controller.js:4"
+    drivers: [concern_split]
+    rationale: "Authentication token issuance and password hashing could be separate security components without changing API behavior."
+    source_slice: {file: "backend/controllers/auth.controller.js", lines: [4, 90]}

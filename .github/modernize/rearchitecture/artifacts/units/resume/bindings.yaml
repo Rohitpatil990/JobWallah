@@ -1,0 +1,9 @@
+unit: resume
+bindings:
+  - type: route-declaration
+    name: "POST/GET/PUT/DELETE /api/resume"
+    source_loc: "backend/routes/resume.route.js:16"
+    target: "ResumeController"
+    must_appear_in_target: true
+    notes: "JWT middleware protects every route."
+runtime_config: []

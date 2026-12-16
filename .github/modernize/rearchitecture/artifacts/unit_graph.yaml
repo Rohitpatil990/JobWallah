@@ -1,0 +1,168 @@
+units:
+  - name: auth
+    trigger: api
+    trigger_detail: "POST /api/auth/signup; POST /api/auth/login; POST /api/auth/logout; GET /api/auth/me"
+    source_anchors:
+      - path: backend/routes/auth.route.js
+        line: 6
+      - path: backend/controllers/auth.controller.js
+        line: 4
+    exported_signature:
+      - method: "AuthResponse POST /api/auth/signup(LoginRequest)"
+        source_loc: "backend/routes/auth.route.js:6"
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs:
+      - module: auth-cookie
+        used_fields: [token]
+  - name: resume
+    trigger: api
+    trigger_detail: "POST/GET/PUT/DELETE /api/resume; POST /api/resume/download"
+    source_anchors:
+      - path: backend/routes/resume.route.js
+        line: 16
+      - path: backend/controllers/resume.controller.js
+        line: 4
+    exported_signature:
+      - method: "ResumeResponse GET /api/resume/:id"
+        source_loc: "backend/routes/resume.route.js:18"
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on: [auth]
+    shared_refs:
+      - module: user-owner
+        used_fields: [id]
+  - name: applications
+    trigger: api
+    trigger_detail: "POST/GET/PUT/DELETE /api/application"
+    source_anchors:
+      - path: backend/routes/application.route.js
+        line: 6
+      - path: backend/controllers/application.controller.js
+        line: 3
+    exported_signature:
+      - method: "ApplicationResponse GET /api/application/:id"
+        source_loc: "backend/routes/application.route.js:8"
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on: [auth]
+    shared_refs:
+      - module: user-owner
+        used_fields: [id]
+  - name: reminders
+    trigger: api
+    trigger_detail: "POST/GET/PUT/DELETE /api/reminder; cron every 5 minutes"
+    source_anchors:
+      - path: backend/routes/reminder.route.js
+        line: 6
+      - path: backend/controllers/reminder.controller.js
+        line: 3
+      - path: backend/utils/reminder.job.js
+        line: 5
+    exported_signature:
+      - method: "ReminderResponse GET /api/reminder"
+        source_loc: "backend/routes/reminder.route.js:8"
+        stability: frozen
+    dynamic_entrypoints:
+      - target: "backend.utils.reminder.job.startReminder"
+        mechanism: convention
+        source_loc: "backend/index.js:58"
+    depends_on: [auth, applications]
+    shared_refs:
+      - module: user-owner
+        used_fields: [id,email]
+  - name: payments
+    trigger: api
+    trigger_detail: "POST /api/payment/create-order; POST /api/payment/verify; GET /api/payment/status"
+    source_anchors:
+      - path: backend/routes/payment.route.js
+        line: 7
+      - path: backend/controllers/payment.controller.js
+        line: 18
+    exported_signature:
+      - method: "PaymentStatus GET /api/payment/status"
+        source_loc: "backend/routes/payment.route.js:9"
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on: [auth]
+    shared_refs:
+      - module: user-owner
+        used_fields: [id,isPremium]
+  - name: job-search
+    trigger: api
+    trigger_detail: "POST /api/jobs/search"
+    source_anchors:
+      - path: backend/routes/jobSearch.route.js
+        line: 6
+      - path: backend/controllers/jobSearch.controller.js
+        line: 5
+    exported_signature:
+      - method: "JobSearchResponse POST /api/jobs/search(JobSearchRequest)"
+        source_loc: "backend/routes/jobSearch.route.js:7"
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on: [auth]
+    shared_refs:
+      - module: user-owner
+        used_fields: [id,isPremium,jobSearchCount,lastJobSearch]
+  - name: ai-suggestions
+    trigger: api
+    trigger_detail: "POST /api/ai-suggestions/improve-content; POST /api/ai-suggestions/improve-summary"
+    source_anchors:
+      - path: backend/routes/aiSuggestions.route.js
+        line: 9
+      - path: backend/controllers/aiSuggestions.controller.js
+        line: 3
+    exported_signature:
+      - method: "ImprovementResponse POST /api/ai-suggestions/improve-content"
+        source_loc: "backend/routes/aiSuggestions.route.js:9"
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on: [auth]
+    shared_refs: []
+  - name: ai-analysis
+    trigger: api
+    trigger_detail: "POST /api/ai-analysis/analyze multipart resume"
+    source_anchors:
+      - path: backend/routes/aiAnalysis.route.js
+        line: 10
+      - path: backend/controllers/aiAnalysis.controller.js
+        line: 4
+    exported_signature:
+      - method: "AnalysisResponse POST /api/ai-analysis/analyze(MultipartFile)"
+        source_loc: "backend/routes/aiAnalysis.route.js:10"
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on: [auth]
+    shared_refs: []
+  - name: ai-email
+    trigger: api
+    trigger_detail: "POST /api/ai/generate"
+    source_anchors:
+      - path: backend/routes/aiEmail.route.js
+        line: 7
+      - path: backend/controllers/aiEmail.controller.js
+        line: 5
+    exported_signature:
+      - method: "EmailResponse POST /api/ai/generate(EmailRequest)"
+        source_loc: "backend/routes/aiEmail.route.js:7"
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on: [auth, applications]
+    shared_refs:
+      - module: user-owner
+        used_fields: [id]
+  - name: health
+    trigger: api
+    trigger_detail: "GET /api/health"
+    source_anchors:
+      - path: backend/routes/health.route.js
+        line: 5
+    exported_signature:
+      - method: "HealthResponse GET /api/health"
+        source_loc: "backend/routes/health.route.js:5"
+        stability: frozen
+    dynamic_entrypoints: []
+    depends_on: []
+    shared_refs: []

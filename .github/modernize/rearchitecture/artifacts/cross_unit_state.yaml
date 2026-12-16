@@ -1,0 +1,28 @@
+flows:
+  - name: jwt-cookie-auth
+    medium: cookie
+    key: token
+    writer:
+      unit: auth
+      source_loc: "backend/utils/generateTokenAndSetCookie.js:5"
+    reader:
+      unit: resume
+      source_loc: "backend/middlewares/verifyToken.js:3"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Verify login sets token and subsequent protected requests authenticate as the same user."
+    notes: "Same JWT cookie mechanism applies to every authenticated unit."
+  - name: current-user-principal
+    medium: http-header
+    key: Authorization/cookie-token
+    writer:
+      unit: auth
+      source_loc: "backend/middlewares/verifyToken.js:8"
+    reader:
+      unit: applications
+      source_loc: "backend/controllers/application.controller.js:5"
+    pairing: matched
+    must_preserve: true
+    must_confirm: null
+    verification_hint: "Verify resource ownership checks use authenticated principal, never a request body user id."

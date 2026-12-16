@@ -1,0 +1,23 @@
+unit: ai-email
+side_effects:
+  - source_loc: "backend/controllers/aiEmail.controller.js:5"
+    effect: "Builds prompt and calls Gemini to generate an email."
+    must_preserve: true
+branches:
+  - source_loc: "backend/controllers/aiEmail.controller.js:7"
+    condition: "emailType missing"
+    behavior: "Return 400."
+    must_preserve: true
+error_paths:
+  - source_loc: "backend/controllers/aiEmail.controller.js:26"
+    trigger: "Application not found or AI failure"
+    outcome: "Return 400 for unknown application and 500 for AI failure."
+    contract: "HTTP 400/500 {message}"
+    must_preserve: true
+concurrency:
+  model: sync
+  tx_boundary:
+    source_loc: "backend/controllers/aiEmail.controller.js:5"
+    scope: "No database transaction."
+    isolation: "none"
+    must_preserve: false

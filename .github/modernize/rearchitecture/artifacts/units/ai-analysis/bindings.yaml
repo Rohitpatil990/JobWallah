@@ -1,0 +1,15 @@
+unit: ai-analysis
+bindings:
+  - type: route-declaration
+    name: "POST /api/ai-analysis/analyze multipart/form-data"
+    source_loc: "backend/routes/aiAnalysis.route.js:10"
+    target: "AiAnalysisController"
+    must_appear_in_target: true
+    notes: "Multipart field name resume."
+runtime_config:
+  - key: GEMINI_API_KEY
+    source_loc: "backend/utils/geminiAnalysis.js:3"
+    source: env
+    default_value: ""
+    must_appear_in_target: true
+    notes: "Gemini credentials."
