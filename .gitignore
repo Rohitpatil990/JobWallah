@@ -1,0 +1,44 @@
+# Java and Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# Java build output
+*.class
+*.jar
+*.war
+*.ear
+
+# Node.js
+node_modules/
+dist/
+dist-ssr/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# IDEs and editor state
+.idea/
+.vscode/
+*.iml
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# OS and temporary files
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+*.log
+
+# Local modernization tooling state
+.github/modernize/.runtime/

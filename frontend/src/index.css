@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+body {
+    background-color: #0a0a0a;
+    color: #ffffff;
+}
+
+.professional-background {
+    background:
+        radial-gradient(ellipse at 78% 18%, rgba(16, 185, 129, 0.13), transparent 38%),
+        linear-gradient(135deg, #0f172a 0%, #0a0a0a 72%);
+}
+
+/* Hide scrollbars but keep functionality */
+* {
+    scrollbar-width: none;
+    /* Firefox */
+    -ms-overflow-style: none;
+    /* Internet Explorer 10+ */
+}
+
+*::-webkit-scrollbar {
+    display: none;
+    /* WebKit */
+}
+
+/* Custom scrollbar for specific elements if needed */
+.scrollbar-thin {
+    scrollbar-width: thin;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    display: block;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+    background: #1f2937;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+    background: #4b5563;
+    border-radius: 3px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: #6b7280;
+}
