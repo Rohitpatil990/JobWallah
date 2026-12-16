@@ -68,8 +68,8 @@ app:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000,https://jobwallah-frontend.onrender.com}
   gemini:
     api-key: ${GEMINI_API_KEY:}
-    model: ${GEMINI_MODEL:gemini-2.0-flash}
-    base-url: https://generativelanguage.googleapis.com/v1beta/models
+    model: ${GEMINI_MODEL:gemini-3.8-flash}
+    base-url: https://generativelanguage.googleapis.com/v1beta/interactions
     timeout-seconds: 30
     max-retries: 2
   razorpay:

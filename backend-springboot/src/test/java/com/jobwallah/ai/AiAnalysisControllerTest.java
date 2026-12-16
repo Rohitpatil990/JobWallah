@@ -36,7 +36,10 @@ class AiAnalysisControllerTest {
         MockMultipartFile file = new MockMultipartFile(
                 "resume", "resume.pdf", "application/pdf", new byte[]{1});
         when(pdfExtractor.extractText(file)).thenReturn("Resume content");
-        when(geminiClient.generateJson(org.mockito.ArgumentMatchers.anyString())).thenReturn("""
+        when(geminiClient.generateJson(
+                org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyMap()
+        )).thenReturn("""
                 {
                   "overallScore": 82,
                   "matchedSkills": ["Java"],
@@ -57,7 +60,10 @@ class AiAnalysisControllerTest {
         assertEquals(82, analysis.overallScore());
         assertEquals(75, analysis.keywordMatch());
         assertEquals("Java", analysis.matchedSkills().get(0));
-        verify(geminiClient).generateJson(org.mockito.ArgumentMatchers.contains("overallScore"));
+        verify(geminiClient).generateJson(
+                org.mockito.ArgumentMatchers.contains("overallScore"),
+                org.mockito.ArgumentMatchers.anyMap()
+        );
     }
 
     @Test
@@ -65,7 +71,10 @@ class AiAnalysisControllerTest {
         MockMultipartFile file = new MockMultipartFile(
                 "resume", "resume.pdf", "application/pdf", new byte[]{1});
         when(pdfExtractor.extractText(file)).thenReturn("Resume content");
-        when(geminiClient.generateJson(org.mockito.ArgumentMatchers.anyString())).thenReturn("not JSON");
+        when(geminiClient.generateJson(
+                org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyMap()
+        )).thenReturn("not JSON");
 
         assertThrows(ExternalServiceException.class,
                 () -> controller.analyze("Java developer", file));
@@ -76,7 +85,10 @@ class AiAnalysisControllerTest {
         MockMultipartFile file = new MockMultipartFile(
                 "resume", "resume.pdf", "application/pdf", new byte[]{1});
         when(pdfExtractor.extractText(file)).thenReturn("Resume content");
-        when(geminiClient.generateJson(org.mockito.ArgumentMatchers.anyString())).thenReturn("""
+        when(geminiClient.generateJson(
+                org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyMap()
+        )).thenReturn("""
                 {"overallScore": 82}
                 """);
 

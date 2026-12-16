@@ -33,6 +33,25 @@ public class AiAnalysisController {
             String summary
     ) {}
 
+    private static final Map<String, Object> ANALYSIS_RESPONSE_SCHEMA = Map.of(
+            "type", "object",
+            "properties", Map.of(
+                    "overallScore", Map.of("type", "integer"),
+                    "matchedSkills", Map.of("type", "array", "items", Map.of("type", "string")),
+                    "missingSkills", Map.of("type", "array", "items", Map.of("type", "string")),
+                    "strengths", Map.of("type", "array", "items", Map.of("type", "string")),
+                    "weaknesses", Map.of("type", "array", "items", Map.of("type", "string")),
+                    "recommendations", Map.of("type", "array", "items", Map.of("type", "string")),
+                    "keywordMatch", Map.of("type", "integer"),
+                    "experienceMatch", Map.of("type", "integer"),
+                    "summary", Map.of("type", "string")
+            ),
+            "required", List.of(
+                    "overallScore", "matchedSkills", "missingSkills", "strengths",
+                    "weaknesses", "recommendations", "keywordMatch", "experienceMatch", "summary"
+            )
+    );
+
     private final ResumePdfExtractor pdfExtractor;
     private final GeminiClient geminiClient;
     private final ObjectMapper objectMapper;
@@ -52,7 +71,7 @@ public class AiAnalysisController {
                 + "and a concise summary string. Do not include markdown or code fences.\n\n"
                 + "RESUME:\n" + resumeText
                 + "\n\nJOB DESCRIPTION:\n" + jobDescription;
-        AnalysisResult analysis = parseAnalysis(geminiClient.generateJson(prompt));
+        AnalysisResult analysis = parseAnalysis(geminiClient.generateJson(prompt, ANALYSIS_RESPONSE_SCHEMA));
         return Map.of(
                 "message", "Analysis completed successfully",
                 "analysis", analysis
