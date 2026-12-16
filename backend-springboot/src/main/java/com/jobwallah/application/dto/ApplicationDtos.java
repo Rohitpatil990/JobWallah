@@ -2,6 +2,7 @@ package com.jobwallah.application.dto;
 
 import com.jobwallah.application.ApplicationStatus;
 import com.jobwallah.application.JobApplication;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 
 import java.time.Instant;
@@ -19,6 +20,7 @@ public final class ApplicationDtos {
     ) {}
 
     public record ApplicationResponse(
+            @JsonProperty("_id")
             String id,
             String company,
             String role,

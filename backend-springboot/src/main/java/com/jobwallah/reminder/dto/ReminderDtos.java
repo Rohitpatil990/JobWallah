@@ -1,5 +1,6 @@
 package com.jobwallah.reminder.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.jobwallah.reminder.Reminder;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -18,6 +19,7 @@ public final class ReminderDtos {
     ) {}
 
     public record ReminderResponse(
+            @JsonProperty("_id")
             String id,
             String title,
             Instant remindAt,

@@ -13,7 +13,16 @@ import SkillsEditor from '../components/resume/editors/SkillsEditor'
 import AchievementsEditor from '../components/resume/editors/AchievementsEditor'
 
 const Resume = () => {
-    const { user } = useAuthStore()
+    const { user, authChecked } = useAuthStore()
+
+    if (!authChecked) {
+        return <div className="min-h-screen flex items-center justify-center text-gray-400">Loading resume...</div>
+    }
+
+    return <ResumeEditor key={user?.email || 'guest'} user={user} />
+}
+
+const ResumeEditor = ({ user }) => {
     const { downloadResume, createResume, updateResume } = useResumeStore()
     const { showToast } = useToastStore()
     const location = useLocation()

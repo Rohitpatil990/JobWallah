@@ -7,7 +7,7 @@ import { useApplicationStore } from "../store/application.store.js"
 import { useNavigate } from 'react-router-dom'
 
 const Profile = () => {
-  const { user, err, loading, getMe } = useAuthStore()
+  const { user, err, loading, authChecked } = useAuthStore()
   const { getResumes } = useResumeStore()
   const { applications, getApplications } = useApplicationStore()
   const navigate = useNavigate()
@@ -19,14 +19,10 @@ const Profile = () => {
   })
 
   useEffect(() => {
-    getMe()
-  }, [getMe])
-
-  useEffect(() => {
-    if (!user && !loading) {
+    if (authChecked && !user) {
       navigate('/login')
     }
-  }, [user, loading, navigate])
+  }, [authChecked, user, navigate])
 
   const loadDashboardData = useCallback(async () => {
     try {

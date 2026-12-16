@@ -14,7 +14,7 @@ const ReminderForm = ({ applicationId, onReminderAdded }) => {
     try {
       const success = await createReminder({
         title,
-        remindAt,
+        remindAt: new Date(remindAt).toISOString(),
         applicationId
       })
 

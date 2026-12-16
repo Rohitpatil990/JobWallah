@@ -5,12 +5,13 @@ export const useAuthStore = create((set) => ({
     loading: false,
     err: null,
     user: null,
+    authChecked: false,
 
     signup: async (data) => {
         try {
             set({ loading: true, err: null })
             const res = await axiosInstance.post("/api/auth/signup", data)
-            set({ user: res.data.user })
+            set({ user: res.data.user, authChecked: true })
             return true
         }
         catch (error) {
@@ -26,7 +27,7 @@ export const useAuthStore = create((set) => ({
         try {
             set({ loading: true, err: null })
             const res = await axiosInstance.post("/api/auth/login", data)
-            set({ user: res.data.user })
+            set({ user: res.data.user, authChecked: true })
             return true
         }
         catch (error) {
@@ -42,7 +43,7 @@ export const useAuthStore = create((set) => ({
         try {
             set({ loading: true, err: null })
             await axiosInstance.post("/api/auth/logout")
-            set({ user: null })
+            set({ user: null, authChecked: true })
         }
         catch (error) {
             set({ err: error.response?.data?.message || "Logout failed" })
@@ -57,10 +58,10 @@ export const useAuthStore = create((set) => ({
         try {
             set({ loading: true, err: null })
             const res = await axiosInstance.get("/api/auth/me")
-            set({ user: res.data.user })
+            set({ user: res.data.user, authChecked: true })
         }
         catch {
-            set({ user: null })
+            set({ user: null, authChecked: true })
         }
         finally {
             set({ loading: false })
@@ -71,10 +72,10 @@ export const useAuthStore = create((set) => ({
         try {
             set({ loading: true, err: null })
             const res = await axiosInstance.get("/api/auth/me")
-            set({ user: res.data.user })
+            set({ user: res.data.user, authChecked: true })
         }
         catch {
-            set({ user: null })
+            set({ user: null, authChecked: true })
         }
         finally {
             set({ loading: false })
