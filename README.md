@@ -1,246 +1,323 @@
 # JobWallah
 
-JobWallah is a full-stack career productivity application for managing resumes, exploring job listings, and tracking job applications. The active application uses a React frontend and a Java Spring Boot API backed by MySQL.
+**A full-stack career toolkit for building resumes, finding opportunities, and managing applications.**
 
-The `backend/` directory contains the earlier Node.js/MongoDB implementation. The supplied Docker Compose setup runs `backend-springboot/`; the Node.js backend is retained as a reference and is not started by Compose.
+JobWallah combines a React single-page application with a Java/Spring Boot API. It supports resume management and PDF generation, job discovery through Google Jobs/SerpAPI, application tracking, reminders, and optional AI-assisted writing and payment integrations.
 
-## Features
+> **Deployment note:** The active application is `frontend/` plus `backend-springboot/`. The `backend/` directory is a legacy Node.js/MongoDB reference implementation; it is not part of the current Docker Compose or Render deployment path.
 
-- Register and sign in with HTTP-only JWT cookies.
-- Create, edit, list, and delete resumes; download resumes as PDF.
-- Upload a PDF resume for AI-assisted comparison with a job description.
-- Request AI-generated resume content suggestions and outreach email drafts.
-- Search Google Jobs through SerpAPI.
-- Track job applications and schedule reminders.
-- Configure Razorpay payment order creation and verification for the Premium plan.
-- Enforce a daily job-search limit for free accounts.
+## Contents
 
-Third-party features require their respective API or SMTP credentials. AI, SerpAPI, Razorpay, and mail credentials are not included in this repository.
+- [Product capabilities](#product-capabilities)
+- [Architecture](#architecture)
+- [Technology stack](#technology-stack)
+- [Repository layout](#repository-layout)
+- [Run locally](#run-locally)
+- [Configuration](#configuration)
+- [API overview](#api-overview)
+- [Tests and quality checks](#tests-and-quality-checks)
+- [Deploy to Render](#deploy-to-render)
+- [Security and operational notes](#security-and-operational-notes)
+- [Known limitations](#known-limitations)
+- [Technical audit](#technical-audit)
+- [License](#license)
 
-## Technology
+## Product capabilities
 
-- **Backend:** Java 21, Spring Boot 4.2, Spring MVC, Spring Security, Spring Data JPA, Maven
-- **Data:** MySQL 8, Flyway migrations
-- **Backend integrations:** JWT (JJWT), Google Gemini, Razorpay, SerpAPI, JavaMail, PDFBox
-- **Frontend:** React 19, Vite 7, Tailwind CSS 4, React Router 7, Zustand, Axios
-- **Legacy reference backend:** Node.js, Express, and MongoDB/Mongoose (`backend/`)
-- **Local orchestration:** Docker Compose
+| Capability | Details |
+|---|---|
+| Accounts | Sign up, sign in, and sign out using an HttpOnly JWT cookie. |
+| Resume management | Create, update, list, and delete resumes; generate a downloadable PDF. |
+| AI-assisted resume tools | Analyze a PDF resume against a job description and request content suggestions through Gemini. Requires a server-side Gemini key. |
+| Job discovery | Search Google Jobs through SerpAPI. Search availability depends on server configuration and provider quota. |
+| Application tracking | Track an opportunity, prefill application details from job search, and manage application status. |
+| Reminders | Create and manage reminders. SMTP delivery is optional and disabled by default. |
+| Premium payments | Razorpay order and signature-verification flow is available when configured. Keep payment credentials unset until payment handling has been reviewed and explicitly enabled. |
 
-## Project layout
+Third-party integrations are optional. Missing provider configuration should not be replaced with scraping or hard-coded credentials.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["Browser"]
+    UI["React + Vite SPA"]
+    API["Spring Boot REST API"]
+    DB[("MySQL-compatible database<br/>Local: MySQL 8<br/>Deployment: TiDB")]
+    Jobs["SerpAPI<br/>Google Jobs"]
+    Gemini["Google Gemini<br/>Optional"]
+    Pay["Razorpay<br/>Optional"]
+    Mail["SMTP reminders<br/>Optional"]
+
+    Browser --> UI
+    UI -->|"HTTPS / JSON<br/>credentialed requests"| API
+    API -->|"JPA / JDBC<br/>Flyway migrations"| DB
+    API -.-> Jobs
+    API -.-> Gemini
+    API -.-> Pay
+    API -.-> Mail
+```
+
+The backend follows a controller → service → repository pattern. Spring Data JPA manages persistence; Flyway applies schema migrations, and Hibernate validates entity mappings at startup. The frontend uses React Router for navigation, Zustand for feature state, and Axios for API communication.
+
+## Technology stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, JavaScript/JSX, Vite 7, Tailwind CSS 4 |
+| Frontend state and routing | Zustand, React Router |
+| HTTP | Axios with credentialed requests |
+| Backend | Java 21, Spring Boot 4.2.1, Spring MVC, Spring Security, Spring Data JPA |
+| Database | MySQL 8 for local Compose; MySQL-compatible TiDB Cloud target |
+| Schema management | Flyway |
+| Authentication | JWT (JJWT), BCrypt password hashing, HttpOnly cookie |
+| Documents | Apache PDFBox |
+| API documentation | Springdoc OpenAPI / Swagger UI |
+| Local orchestration | Docker Compose |
+
+## Repository layout
 
 ```text
-backend-springboot/   Active Spring Boot API, Flyway migrations, and tests
-frontend/             React application
-backend/              Earlier Node.js/MongoDB reference backend
-docs/                 Project and API documentation
-docker-compose.yml    Local MySQL, Spring Boot, and frontend services
+backend-springboot/   Active Spring Boot API, migrations, tests, and Dockerfile
+frontend/             React/Vite application and frontend tests
+backend/              Legacy Node.js/MongoDB reference implementation
+docs/                 Supporting project documentation
+docker-compose.yml    Local MySQL, Spring Boot API, and Vite development server
 ```
 
-## Requirements
+## Run locally
 
-- Docker Desktop with Docker Compose (recommended), or
-- Java 21, Maven 3.9.16, MySQL 8, Node.js 22+, and npm
+### Option A: Docker Compose
 
-## Run with Docker Compose
+**Requirements:** Docker Desktop (or Docker Engine) with the Compose plugin.
 
-From the repository root, create a local environment file and set your own values:
+1. Copy the root environment template:
 
-```powershell
-Copy-Item .env.example .env
-```
+   ```powershell
+   Copy-Item .env.example .env
+   ```
 
-Edit `.env` before starting. Set a private `DB_PASSWORD` and a unique `JWT_SECRET` of at least 32 bytes. The example values are placeholders for local development, not production credentials. Leave optional integration keys blank unless you have configured those services.
+   On macOS/Linux, use `cp .env.example .env`.
 
-Start the application:
+2. Edit `.env` locally. Set a private database password and a unique JWT signing secret of at least 32 bytes. Treat any example values as placeholders; do not use them in a public deployment. Leave optional integration keys blank unless you intend to use those providers.
 
-```powershell
-docker compose up --build
-```
+3. Build and start the application from the repository root:
 
-Available services:
+   ```sh
+   docker compose up --build
+   ```
 
-| Service | URL |
-| --- | --- |
-| Frontend | http://localhost:5173 |
-| Spring Boot API | http://localhost:8080 |
-| API health | http://localhost:8080/actuator/health |
-| Swagger UI | http://localhost:8080/swagger-ui.html |
-| MySQL from the host | `localhost:3307` |
+4. Open the local services:
 
-Stop the services with `docker compose down`. The MySQL data volume is retained. Use `docker compose down -v` only when you intend to delete that local database data.
+   | Service | URL |
+   |---|---|
+   | Frontend | `http://localhost:5173` |
+   | Backend liveness | `http://localhost:8080/api/health` |
+   | Spring Actuator health | `http://localhost:8080/actuator/health` |
+   | Swagger UI | `http://localhost:8080/swagger-ui.html` |
+   | MySQL from host tools | `localhost:3307` |
 
-## Run services locally
+Stop the services with `docker compose down`. The named MySQL volume is retained. **Only** use `docker compose down -v` when you intentionally want to delete that local database volume.
 
-### Database
+The Compose file starts the active Spring Boot backend, not the legacy Node.js service. Its local MySQL JDBC URL disables TLS for the isolated Docker network; do not copy that URL into a TiDB or production configuration.
 
-The application can connect to TiDB Cloud Starter using `DB_HOST`, `DB_PORT`, and `DB_NAME`. TLS certificate and hostname verification are enabled with Connector/J `sslMode=VERIFY_IDENTITY`. Flyway applies the existing schema migrations at startup.
+### Option B: Run frontend and backend separately
 
-For local TiDB Cloud use, download the [ISRG Root X1 certificate](https://letsencrypt.org/certs/isrgrootx1.pem), which TiDB Cloud Starter uses as its trusted root, then import it into a PKCS12 truststore. In PowerShell, set the truststore password privately and create the truststore:
+**Requirements:** Java 21, Maven 3.9.16, Node.js 22 or later, npm, and a MySQL-compatible database.
 
-```powershell
-New-Item -ItemType Directory -Force "$HOME\Documents\tidb" | Out-Null
-$env:TIDB_CA_CERT_PATH = "$HOME\Documents\tidb\isrgrootx1.pem"
-$env:TIDB_CA_TRUSTSTORE_FILE = "$HOME\Documents\tidb\tidb-ca.p12"
-$env:TIDB_CA_TRUSTSTORE_PASSWORD = [guid]::NewGuid().ToString("N")
-keytool -importcert -noprompt -trustcacerts -alias isrg-root-x1 `
-  -file $env:TIDB_CA_CERT_PATH `
-  -keystore $env:TIDB_CA_TRUSTSTORE_FILE `
-  -storetype PKCS12 `
-  -storepass $env:TIDB_CA_TRUSTSTORE_PASSWORD
+For local development with the Compose MySQL container:
 
-$env:DB_USERNAME = Read-Host "TiDB DB_USERNAME"
-$secureDbPassword = Read-Host "TiDB DB_PASSWORD" -AsSecureString
-$env:DB_PASSWORD = (New-Object System.Net.NetworkCredential("", $secureDbPassword)).Password
-$env:TIDB_CA_TRUSTSTORE_URL = "file:/C:/Users/YourName/Documents/tidb/tidb-ca.p12"
-$env:TIDB_CA_TRUSTSTORE_TYPE = "PKCS12"
-```
+1. Start only the database:
 
-Replace `YourName` with your Windows account folder in `TIDB_CA_TRUSTSTORE_URL`; URL-encode spaces as `%20`. Set `TIDB_CA_TRUSTSTORE_PASSWORD` to the password generated for the store and set these variables in the same PowerShell terminal before launching the backend. On Render, do not use this Windows path: the Dockerfile imports ISRG Root X1 into the Java 21 runtime image's truststore. Set `TIDB_CA_TRUSTSTORE_URL=file:/opt/java/openjdk/lib/security/cacerts`, `TIDB_CA_TRUSTSTORE_TYPE=PKCS12`, and `TIDB_CA_TRUSTSTORE_PASSWORD=changeit`; the built-in truststore password is not a private credential. The Docker build checks that this runtime truststore is readable, PKCS12, and contains the imported certificate; this check still needs a successful Docker build to verify the actual image. The sample values in `backend-springboot/.env.example` are documentation only; Spring Boot does not load `.env.example`.
+   ```sh
+   docker compose up -d mysql
+   ```
 
-For Docker Compose's local MySQL service, its configured `DB_URL` continues to override the TiDB default. For any other local MySQL database, set `DB_URL` to its full JDBC URL.
+2. From `backend-springboot/`, configure the local database URL and run the API. Spring loads optional `.env` files from the module working directory and its parent directory; a root `.env` can therefore supply local credentials. Process environment values take precedence.
 
-### Spring Boot API
+   PowerShell:
 
-From `backend-springboot/`, use Java 21 and Maven 3.9.16:
+   ```powershell
+   Set-Location backend-springboot
+   $env:DB_URL = "jdbc:mysql://localhost:3307/jobwallah?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+   $env:DB_USERNAME = "root"
+   mvn spring-boot:run
+   ```
 
-```powershell
-mvn spring-boot:run
-```
+   The root `.env` must contain the same `DB_PASSWORD` used to initialize the Compose database and a private `JWT_SECRET`. Do not put credentials in the command history or commit them.
 
-The backend imports optional `.env` files from its working directory and its parent directory, so the repository-root `.env` is loaded when running from `backend-springboot/`. Process environment variables take precedence. Set `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `TIDB_CA_TRUSTSTORE_URL`, `TIDB_CA_TRUSTSTORE_PASSWORD`, and `JWT_SECRET` in the ignored repository-root `.env` or process environment. `DB_URL` is only needed to override the TiDB default. `JWT_SECRET` must be a private value of at least 32 bytes. Set `CORS_ALLOWED_ORIGINS` to the frontend origin if it differs from `http://localhost:5173`. Never put real keys in either `.env.example` file.
+3. In a separate terminal, install frontend dependencies and start Vite:
 
-### Frontend
+   ```powershell
+   Set-Location frontend
+   npm ci
+   $env:VITE_API_BASE_URL = "http://localhost:8080"
+   npm run dev
+   ```
 
-In another terminal:
-
-```powershell
-Set-Location frontend
-npm ci
-$env:VITE_API_BASE_URL = "http://localhost:8080"
-npm run dev
-```
+For a remote TiDB connection, configure the database variables and TLS truststore described under [Database and TLS configuration](#database-and-tls-configuration). Never disable certificate or hostname verification to work around a connection problem.
 
 ## Configuration
 
-Copy `.env.example` to `.env` for Compose. `.env` files are ignored by Git; do not commit real credentials. The backend-specific `backend-springboot/.env.example` is a reference template, not an automatically loaded configuration file.
+Configuration is supplied through environment variables. `.env.example` files are templates, not a secure secret store. The backend-specific `backend-springboot/.env.example` is documentation only; Spring does not automatically load that filename. The backend optionally imports `.env` from its working directory and parent, while Docker Compose injects values from the root `.env`.
 
-| Variable | Purpose |
-| --- | --- |
-| `DB_URL` | Optional full JDBC URL override (Compose sets the internal MySQL URL); otherwise the TiDB URL is assembled from the variables below |
-| `DB_HOST`, `DB_PORT`, `DB_NAME` | TiDB-compatible MySQL host, port, and database name |
-| `DB_USERNAME`, `DB_PASSWORD` | Database credentials; configure privately in the process environment |
-| `TIDB_CA_TRUSTSTORE_URL`, `TIDB_CA_TRUSTSTORE_TYPE`, `TIDB_CA_TRUSTSTORE_PASSWORD` | File URL, type, and password for the TiDB CA truststore. Render uses the Java truststore in the Docker image. |
-| `JWT_SECRET` | Private signing secret; use at least 32 bytes |
-| `CORS_ALLOWED_ORIGINS` | Comma-separated allowed frontend origins |
-| `COOKIE_SECURE`, `COOKIE_SAME_SITE` | Set `true` and `None` for Render's separate `onrender.com` service domains |
-| `DB_POOL_MAX`, `DB_POOL_MIN` | HikariCP pool bounds; default is 5 / 1 for the free-tier service |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini API access for AI features; set a valid key to use resume analysis, suggestions, and AI email drafts. The model defaults to `gemini-3.1-flash-lite`. |
-| `SERPAPI_API_KEY` | Secret; required for Google Jobs search. Without it, the API reports that search is not configured and does not consume the user's daily search allowance. |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Optional payment integration; leave unset until payments are explicitly approved |
-| `MAIL_HOST`, `MAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, `MAIL_ENABLED` | Optional reminder email delivery; disabled by default |
-| `VITE_API_BASE_URL` | Spring API URL used by the frontend |
-| `DEMO_ACCOUNT_EMAIL`, `DEMO_ACCOUNT_PASSWORD` | Optional credentials for creating a demo account at backend startup; if used, provide both privately |
+### Core backend settings
 
-## Deploy on Render
+| Variable | Required | Purpose |
+|---|---:|---|
+| `PORT` | Runtime-provided on Render | HTTP port. Defaults to `8080` for local runs. |
+| `DB_URL` | No | Full JDBC URL override. Compose sets a local-MySQL URL; leave unset for the configured TiDB URL. |
+| `DB_HOST` | Yes for TiDB | TiDB endpoint hostname. |
+| `DB_PORT` | No | TiDB port; defaults to `4000`. |
+| `DB_NAME` | No | Database name; defaults to `jobwallah`. |
+| `DB_USERNAME` | Yes | Database username. |
+| `DB_PASSWORD` | Yes | Database password. Keep private. |
+| `TIDB_CA_TRUSTSTORE_URL` | For TiDB TLS | URL of the Java truststore containing the trusted TiDB CA. |
+| `TIDB_CA_TRUSTSTORE_TYPE` | For TiDB TLS | Truststore type; the deployment image uses `PKCS12`. |
+| `TIDB_CA_TRUSTSTORE_PASSWORD` | For a custom truststore | Truststore password. Keep private if you use a custom store. |
+| `JWT_SECRET` | Yes | Private JWT signing key; at least 32 bytes. |
+| `JWT_EXPIRATION_MS` | No | JWT lifetime in milliseconds; defaults to seven days. |
+| `CORS_ALLOWED_ORIGINS` | Production | Comma-separated exact frontend origins. Do not use a wildcard with credentialed requests. |
+| `COOKIE_SECURE` | Production | Set to `true` over HTTPS. |
+| `COOKIE_SAME_SITE` | Production | Use `None` for separate Render hostnames with `COOKIE_SECURE=true`; use `Lax` for compatible same-site deployments. |
+| `DB_POOL_MAX`, `DB_POOL_MIN` | No | HikariCP pool bounds; defaults are `5` and `1`. |
 
-This repository is prepared for manual setup; it does not create Render services.
+### Optional integrations
 
-### Spring Boot Docker Web Service
+| Variable | Purpose | Notes |
+|---|---|---|
+| `SERPAPI_API_KEY` | Google Jobs search | Secret; required for live provider results. A missing key is reported by the backend. |
+| `GEMINI_API_KEY` | Resume analysis and AI suggestions | Secret; omit to keep Gemini features unavailable. |
+| `GEMINI_MODEL` | Gemini model selection | Defaults to `gemini-3.1-flash-lite`. |
+| `RAZORPAY_KEY_ID` | Razorpay checkout public identifier | Optional; only configure when payments are approved. |
+| `RAZORPAY_KEY_SECRET` | Razorpay server-side signing secret | Secret; never expose through a `VITE_*` variable. |
+| `VITE_RAZORPAY_KEY_ID` | Frontend Razorpay checkout identifier | Public browser configuration only; not a private key. |
+| `MAIL_ENABLED` | Reminder email delivery switch | Defaults to `false`. Keep disabled unless email delivery is deliberately configured. |
+| `MAIL_HOST`, `MAIL_PORT` | SMTP server settings | Optional; the default host/port are not a configured account. |
+| `EMAIL_USER`, `EMAIL_PASS` | SMTP account credentials | Secrets; leave unset while email is disabled. |
+| `DEMO_ACCOUNT_EMAIL`, `DEMO_ACCOUNT_PASSWORD`, `DEMO_ACCOUNT_NAME` | Optional demo account seeding | Email and password must both be provided. Do not configure in production unless intentionally required. |
+| `VITE_API_BASE_URL` | Frontend API origin | Required for a deployed frontend; use the backend HTTPS origin without an `/api` suffix. Public build-time configuration. |
 
-1. Create a **Web Service** from this repository and select **Docker**.
-2. Set **Root Directory** to `backend-springboot`; use `Dockerfile` as the Dockerfile path relative to that root. The Docker build context is therefore the backend directory.
-3. Use the existing `main` branch. Render supplies `PORT`; the application listens on `${PORT:8080}`. Do not add a manual `PORT` value. Set the health check path to `/api/health`.
-4. Add the environment variables below. Enter every secret value privately in Render; do not put credentials in the repository or frontend environment.
+`VITE_*` variables are embedded into the frontend build and are visible to users. Only public values belong there. Do not put passwords, API keys, JWT secrets, database URLs with credentials, or certificates in frontend environment variables.
 
-| Variable | Value | Secret? |
-| --- | --- | --- |
-| `DB_HOST` | TiDB Cloud endpoint host from its Connect dialog | No |
+### Database and TLS configuration
+
+The default TiDB connection is assembled from `DB_HOST`, `DB_PORT`, and `DB_NAME` and uses MySQL Connector/J with `sslMode=VERIFY_IDENTITY`. Keep certificate and hostname verification enabled.
+
+For a local TiDB connection, create a PKCS12 truststore containing the trusted CA certificate and set its file URL, type, and password in the backend process environment. Do not commit the certificate or truststore. On Windows, use a `file:/C:/...` URL and URL-encode spaces in the path.
+
+The Render Docker image is configured to use the Java runtime truststore at:
+
+```text
+file:/opt/java/openjdk/lib/security/cacerts
+```
+
+with type `PKCS12` and the image truststore password `changeit`. The Dockerfile includes readability, type, and ISRG Root X1 fingerprint checks. Run a Docker build in your environment to verify the image before deployment; do not disable TLS checks if that build or connection fails.
+
+## API overview
+
+The API base path is `/api`. Swagger UI is available at `/swagger-ui.html`; the OpenAPI document is at `/v3/api-docs`.
+
+| Area | Routes |
+|---|---|
+| Health | `GET /api/health` |
+| Authentication | `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` |
+| Resumes | `GET/POST /api/resume`, `GET/PUT/DELETE /api/resume/{id}`, `POST /api/resume/download` |
+| Resume analysis | `POST /api/ai-analysis/analyze` |
+| AI suggestions | `POST /api/ai-suggestions/improve-content`, `POST /api/ai-suggestions/improve-summary` |
+| AI email draft | `POST /api/ai/generate` |
+| Job search | `POST /api/jobs/search` |
+| Applications | `GET/POST /api/application`, `GET/PUT/DELETE /api/application/{id}` |
+| Reminders | `GET/POST /api/reminder`, `GET /api/reminder/application/{appId}`, `PUT/DELETE /api/reminder/{id}` |
+| Payments | `POST /api/payment/create-order`, `POST /api/payment/verify`, `GET /api/payment/status`, `GET /api/payment/total` |
+
+Most application routes require authentication. The API uses an HttpOnly JWT cookie and credentialed CORS; clients must use the configured frontend origin. The health endpoint is a liveness response and does not verify database readiness.
+
+## Tests and quality checks
+
+Run backend tests and package from `backend-springboot/`:
+
+```sh
+mvn test
+mvn package -DskipTests
+```
+
+Run frontend checks from `frontend/`:
+
+```sh
+npm ci
+npm run test:unit
+npm run lint
+npm run build
+```
+
+The Playwright E2E suite is started with `npm run test:e2e`. It requires the local backend and Docker Compose MySQL and uses test-account data. Run it only against an isolated disposable development database, never against a production or remote TiDB database.
+
+## Deploy to Render
+
+The repository contains deployment configuration and instructions; it does not create Render services or deploy automatically. No paid resources are required by these steps.
+
+### Backend — Docker Web Service
+
+1. Create a Web Service from this repository and select **Docker**.
+2. Select branch `main`.
+3. Set **Root Directory** to `backend-springboot`.
+4. Set **Dockerfile Path** to `./Dockerfile` (relative to the selected root).
+5. Set health check path to `/api/health`. Render provides `PORT`; the Spring application listens on `${PORT:8080}`. Do not hard-code a separate port.
+6. Add the required TiDB, JWT, CORS, and cookie variables below. Enter secret values directly in Render’s private environment settings.
+
+| Variable | Value / guidance | Secret |
+|---|---|---:|
+| `DB_HOST` | TiDB Cloud connection host | No |
 | `DB_PORT` | `4000` | No |
 | `DB_NAME` | `jobwallah` | No |
 | `DB_USERNAME` | TiDB database username | **Yes** |
 | `DB_PASSWORD` | TiDB database password | **Yes** |
-| `DB_URL` | Leave unset; the default URL enables `sslMode=VERIFY_IDENTITY` | No |
+| `DB_URL` | Leave unset to use the secure configured TiDB URL | No |
 | `TIDB_CA_TRUSTSTORE_URL` | `file:/opt/java/openjdk/lib/security/cacerts` | No |
 | `TIDB_CA_TRUSTSTORE_TYPE` | `PKCS12` | No |
-| `TIDB_CA_TRUSTSTORE_PASSWORD` | `changeit` (built-in Java truststore password) | No |
-| `JWT_SECRET` | Random private value, at least 32 bytes | **Yes** |
-| `CORS_ALLOWED_ORIGINS` | Exact HTTPS origin of the Render Static Site, e.g. `https://<site>.onrender.com` | No |
+| `TIDB_CA_TRUSTSTORE_PASSWORD` | `changeit` for the image truststore | No |
+| `JWT_SECRET` | Random private key of at least 32 bytes | **Yes** |
+| `CORS_ALLOWED_ORIGINS` | Exact HTTPS origin of the deployed frontend | No |
 | `COOKIE_SECURE` | `true` | No |
-| `COOKIE_SAME_SITE` | `None` for separate Render domains; `Lax` for same-site custom domains | No |
+| `COOKIE_SAME_SITE` | `None` for separate `onrender.com` hosts; `Lax` for same-site custom domains | No |
 | `DB_POOL_MAX` / `DB_POOL_MIN` | `5` / `1` | No |
-| `SERPAPI_API_KEY` | Key from your SerpAPI account; required for Google Jobs results | **Yes** |
-| `GEMINI_API_KEY` | Optional; omit to keep AI integrations unavailable | **Yes, if configured** |
-| `GEMINI_MODEL` | `gemini-3.1-flash-lite` (default) | No |
-| `JWT_EXPIRATION_MS` | `604800000` (7 days; default) | No |
-| `PORT` | Supplied by Render; do not set manually | No |
-| `MAIL_HOST` | `smtp.gmail.com` (default; unused while mail is disabled) | No |
-| `MAIL_PORT` | `587` (default; unused while mail is disabled) | No |
-| `EMAIL_USER` / `EMAIL_PASS` | Leave unset while mail is disabled | **Yes, if configured** |
-| `MAIL_FROM_NAME` | `Trackly` (default) | No |
-| `MAIL_ENABLED` | `false` | No |
-| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Leave unset; payment integration stays disabled | **Yes for secret** |
+| `PORT` | Supplied by Render | No |
 
-`PORT` is provided by Render; do not hardcode it. Job search will not return live results until a valid `SERPAPI_API_KEY` is entered. Use your existing account/free quota; this project does not create or purchase a provider plan. Leave `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` unset. Do not set `MAIL_ENABLED=true` or configure mail credentials for this deployment. Leave `GEMINI_API_KEY` unset unless you separately choose to enable AI features.
+Optional: set `SERPAPI_API_KEY` for job search and `GEMINI_API_KEY` for AI features. Keep `MAIL_ENABLED=false` and leave SMTP variables unset unless email delivery is deliberately approved. Leave Razorpay variables unset unless real payment processing is deliberately approved. Do not configure demo-account credentials for a public service.
 
-Render's default frontend and backend hosts are separate browser sites. Use `COOKIE_SAME_SITE=None` with `COOKIE_SECURE=true`; unsafe API requests are also checked against the exact configured `CORS_ALLOWED_ORIGINS`. Some browsers block cross-site cookies regardless of this setting. If you already control a domain, using frontend and backend subdomains under the same registrable domain and `COOKIE_SAME_SITE=Lax` is more compatible; no domain purchase is required for this preparation.
+### Frontend — Static Site
 
-### React Static Site
-
-1. Create a **Static Site** from the same repository and select the `main` branch.
+1. Create a Static Site from the same repository and branch.
 2. Set **Root Directory** to `frontend`.
-3. Set build command to `npm ci && npm run build`, publish directory to `dist`.
-4. Set the frontend environment variable:
-
-   | Variable | Value | Secret? |
-   | --- | --- | --- |
-   | `VITE_API_BASE_URL` | Backend public HTTPS origin, e.g. `https://<backend>.onrender.com` (no `/api` suffix) | No |
-
-5. In the Static Site's **Redirects/Rewrites** settings, add a rule with **Source** `/*`, **Destination** `/index.html`, and **Action** **Rewrite** so direct visits and refreshes on React Router paths serve the app.
-
-`VITE_API_BASE_URL` is the only frontend variable required. Vite variables are public and embedded in built assets; never put passwords, tokens, private keys, or other secrets in `VITE_*` variables. Do not set `VITE_RAZORPAY_KEY_ID` unless real payments are approved.
+3. Set **Build Command** to `npm ci && npm run build`.
+4. Set **Publish Directory** to `dist`.
+5. Set `VITE_API_BASE_URL` to the backend’s public HTTPS origin, without an `/api` suffix. This value is public.
+6. Add a rewrite rule: source `/*`, destination `/index.html`, action **Rewrite**. This supports direct navigation and refreshes on React Router routes.
 
 ### TiDB network access
 
-TiDB Cloud Starter is accessed over its public endpoint and enforces authorized-network rules. Do not rely on a local computer IP allowlist. In the Render backend service's **Connect → Outbound** panel, retrieve the outbound CIDR ranges for its selected region and authorize those ranges in TiDB's **Settings → Networking** firewall rules. Recheck the ranges when changing Render region or if connectivity stops; Render notes that dedicated static outbound IPs are an add-on, so they are not required here. Do not use `0.0.0.0/0` as a workaround. Keep TLS certificate and hostname verification enabled.
+Render’s outbound network addresses depend on the service region. Obtain the backend service’s outbound CIDR ranges in Render and allow those specific ranges in TiDB Cloud Networking. Do not assume a local workstation allowlist applies, and do not use `0.0.0.0/0` as a workaround. Recheck the ranges if the service region changes. Preserve TLS certificate and hostname verification.
 
-The legacy data seeder (`backend/seed.js`) clears and recreates its MongoDB collections. Run it only against a disposable database and set `SEED_USER_PASSWORD` to a private value of at least 12 characters first.
+## Security and operational notes
 
-## Tests and checks
+- Keep `.env`, private keys, certificates, truststores, and all provider credentials out of Git.
+- Generate a unique `JWT_SECRET` for each environment and store it only in the backend’s private environment configuration.
+- Keep CORS origins exact and aligned with the frontend origin. Production cookies require HTTPS; browser third-party-cookie policies may affect separate frontend/backend hostnames.
+- Job search uses the configured SerpAPI integration; there is no scraping fallback in the active Spring backend. The free account search limit is enforced by the API.
+- AI and payment integrations are optional. No real email, AI request, or payment is required to run the core application.
+- The legacy `backend/` implementation is not the active deployment target. Review and update it separately before running or deploying it.
 
-Run the Spring Boot tests from `backend-springboot/`:
+## Known limitations
 
-```powershell
-mvn test
-```
+- Job search consumes one provider response per search; application-level pagination is not implemented.
+- Some optional provider features cannot return live data until valid server-side credentials are configured.
+- The `/api/health` endpoint indicates liveness; it is not a TiDB readiness check.
+- Reminder delivery and payment lifecycle features require additional operational review before enabling them in a multi-instance or production environment.
 
-Build the frontend and run its linter from `frontend/`:
+## Technical audit
 
-```powershell
-npm ci
-npm run build
-npm run lint
-```
-
-The Playwright E2E suite requires a local Spring API and the local Docker Compose MySQL database. Its cleanup connects directly to that local MySQL service; never run it against a production or remote TiDB database.
-
-## API
-
-Swagger UI is available at `http://localhost:8080/swagger-ui.html` when the backend is running. The OpenAPI document is served at `/v3/api-docs`.
-
-The API uses the `/api` prefix. Except for health and authentication entry points, endpoints require the JWT cookie.
-
-| Area | Endpoints |
-| --- | --- |
-| Health | `GET /api/health` |
-| Authentication | `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` |
-| Resumes | `POST /api/resume`, `GET /api/resume`, `GET /api/resume/{id}`, `PUT /api/resume/{id}`, `DELETE /api/resume/{id}`, `POST /api/resume/download` |
-| Resume analysis | `POST /api/ai-analysis/analyze` |
-| Resume suggestions | `POST /api/ai-suggestions/improve-content`, `POST /api/ai-suggestions/improve-summary` |
-| AI email drafts | `POST /api/ai/generate` |
-| Job search | `POST /api/jobs/search` |
-| Applications | `POST /api/application`, `GET /api/application`, `GET /api/application/{id}`, `PUT /api/application/{id}`, `DELETE /api/application/{id}` |
-| Reminders | `POST /api/reminder`, `GET /api/reminder`, `GET /api/reminder/application/{appId}`, `PUT /api/reminder/{id}`, `DELETE /api/reminder/{id}` |
-| Payments | `POST /api/payment/create-order`, `POST /api/payment/verify`, `GET /api/payment/status`, `GET /api/payment/total` |
+The source-based audit, test results, local measurements, and unverified deployment assumptions are documented in [JOBWALLAH_TECHNICAL_AUDIT_AND_MEASUREMENTS.md](./JOBWALLAH_TECHNICAL_AUDIT_AND_MEASUREMENTS.md). Local measurements are not production performance claims.
 
 ## License
 
