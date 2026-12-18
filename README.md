@@ -10,7 +10,7 @@ The `backend/` directory contains the earlier Node.js/MongoDB implementation. Th
 - Create, edit, list, and delete resumes; download resumes as PDF.
 - Upload a PDF resume for AI-assisted comparison with a job description.
 - Request AI-generated resume content suggestions and outreach email drafts.
-- Search LinkedIn job listings and, when configured, Google Jobs through SerpAPI.
+- Search Google Jobs through SerpAPI.
 - Track job applications and schedule reminders.
 - Configure Razorpay payment order creation and verification for the Premium plan.
 - Enforce a daily job-search limit for free accounts.
@@ -21,7 +21,7 @@ Third-party features require their respective API or SMTP credentials. AI, SerpA
 
 - **Backend:** Java 21, Spring Boot 4.2, Spring MVC, Spring Security, Spring Data JPA, Maven
 - **Data:** MySQL 8, Flyway migrations
-- **Backend integrations:** JWT (JJWT), Google Gemini, Razorpay, SerpAPI, LinkedIn guest job listings, JavaMail, PDFBox, Jsoup
+- **Backend integrations:** JWT (JJWT), Google Gemini, Razorpay, SerpAPI, JavaMail, PDFBox
 - **Frontend:** React 19, Vite 7, Tailwind CSS 4, React Router 7, Zustand, Axios
 - **Legacy reference backend:** Node.js, Express, and MongoDB/Mongoose (`backend/`)
 - **Local orchestration:** Docker Compose
@@ -95,7 +95,7 @@ $env:TIDB_CA_TRUSTSTORE_URL = "file:/C:/Users/YourName/Documents/tidb/tidb-ca.p1
 $env:TIDB_CA_TRUSTSTORE_TYPE = "PKCS12"
 ```
 
-Replace `YourName` with your Windows account folder in `TIDB_CA_TRUSTSTORE_URL`; URL-encode spaces as `%20`. Set `TIDB_CA_TRUSTSTORE_PASSWORD` to the password generated for the store and set these variables in the same PowerShell terminal before launching the backend. On Render, do not use this Windows path: the Docker image adds the public ISRG Root X1 CA to its Java 21 truststore, whose Linux path is `/opt/java/openjdk/lib/security/cacerts`. Set `TIDB_CA_TRUSTSTORE_URL=file:/opt/java/openjdk/lib/security/cacerts`, `TIDB_CA_TRUSTSTORE_TYPE=PKCS12`, and `TIDB_CA_TRUSTSTORE_PASSWORD=changeit`; the built-in truststore password is not a private credential. The sample values in `backend-springboot/.env.example` are documentation only; Spring Boot does not load `.env` files automatically. Do not commit credentials or truststores.
+Replace `YourName` with your Windows account folder in `TIDB_CA_TRUSTSTORE_URL`; URL-encode spaces as `%20`. Set `TIDB_CA_TRUSTSTORE_PASSWORD` to the password generated for the store and set these variables in the same PowerShell terminal before launching the backend. On Render, do not use this Windows path: the Dockerfile imports ISRG Root X1 into the Java 21 runtime image's truststore. Set `TIDB_CA_TRUSTSTORE_URL=file:/opt/java/openjdk/lib/security/cacerts`, `TIDB_CA_TRUSTSTORE_TYPE=PKCS12`, and `TIDB_CA_TRUSTSTORE_PASSWORD=changeit`; the built-in truststore password is not a private credential. The Docker build checks that this runtime truststore is readable, PKCS12, and contains the imported certificate; this check still needs a successful Docker build to verify the actual image. The sample values in `backend-springboot/.env.example` are documentation only; Spring Boot does not load `.env.example`.
 
 For Docker Compose's local MySQL service, its configured `DB_URL` continues to override the TiDB default. For any other local MySQL database, set `DB_URL` to its full JDBC URL.
 
@@ -107,7 +107,7 @@ From `backend-springboot/`, use Java 21 and Maven 3.9.16:
 mvn spring-boot:run
 ```
 
-Set `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `TIDB_CA_TRUSTSTORE_URL`, `TIDB_CA_TRUSTSTORE_PASSWORD`, and `JWT_SECRET` in the process environment first, as described above. `DB_URL` is only needed to override the TiDB default. `JWT_SECRET` must be a private value of at least 32 bytes. Set `CORS_ALLOWED_ORIGINS` to the frontend origin if it differs from `http://localhost:5173`.
+The backend imports optional `.env` files from its working directory and its parent directory, so the repository-root `.env` is loaded when running from `backend-springboot/`. Process environment variables take precedence. Set `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `TIDB_CA_TRUSTSTORE_URL`, `TIDB_CA_TRUSTSTORE_PASSWORD`, and `JWT_SECRET` in the ignored repository-root `.env` or process environment. `DB_URL` is only needed to override the TiDB default. `JWT_SECRET` must be a private value of at least 32 bytes. Set `CORS_ALLOWED_ORIGINS` to the frontend origin if it differs from `http://localhost:5173`. Never put real keys in either `.env.example` file.
 
 ### Frontend
 
@@ -122,8 +122,7 @@ npm run dev
 
 ## Configuration
 
-Copy `.env.example` to `.env` for Compose. `.env` files are ignored by Git; do not commit real credentials.
-The backend-specific `backend-springboot/.env.example` is a reference for running the API directly; Spring Boot does not load that file automatically.
+Copy `.env.example` to `.env` for Compose. `.env` files are ignored by Git; do not commit real credentials. The backend-specific `backend-springboot/.env.example` is a reference template, not an automatically loaded configuration file.
 
 | Variable | Purpose |
 | --- | --- |
@@ -136,7 +135,7 @@ The backend-specific `backend-springboot/.env.example` is a reference for runnin
 | `COOKIE_SECURE`, `COOKIE_SAME_SITE` | Set `true` and `None` for Render's separate `onrender.com` service domains |
 | `DB_POOL_MAX`, `DB_POOL_MIN` | HikariCP pool bounds; default is 5 / 1 for the free-tier service |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini API access for AI features; set a valid key to use resume analysis, suggestions, and AI email drafts. The model defaults to `gemini-3.1-flash-lite`. |
-| `SERPAPI_API_KEY` | Optional Google Jobs search |
+| `SERPAPI_API_KEY` | Secret; required for Google Jobs search. Without it, the API reports that search is not configured and does not consume the user's daily search allowance. |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Optional payment integration; leave unset until payments are explicitly approved |
 | `MAIL_HOST`, `MAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, `MAIL_ENABLED` | Optional reminder email delivery; disabled by default |
 | `VITE_API_BASE_URL` | Spring API URL used by the frontend |
@@ -149,8 +148,8 @@ This repository is prepared for manual setup; it does not create Render services
 ### Spring Boot Docker Web Service
 
 1. Create a **Web Service** from this repository and select **Docker**.
-2. Set **Root Directory** to `backend-springboot`; the Dockerfile in the repository is `backend-springboot/Dockerfile` (enter `Dockerfile` relative to that root).
-3. Use the existing `main` branch. Render supplies `PORT`; the application listens on `${PORT:8080}`. Set the health check path to `/api/health`.
+2. Set **Root Directory** to `backend-springboot`; use `Dockerfile` as the Dockerfile path relative to that root. The Docker build context is therefore the backend directory.
+3. Use the existing `main` branch. Render supplies `PORT`; the application listens on `${PORT:8080}`. Do not add a manual `PORT` value. Set the health check path to `/api/health`.
 4. Add the environment variables below. Enter every secret value privately in Render; do not put credentials in the repository or frontend environment.
 
 | Variable | Value | Secret? |
@@ -160,6 +159,7 @@ This repository is prepared for manual setup; it does not create Render services
 | `DB_NAME` | `jobwallah` | No |
 | `DB_USERNAME` | TiDB database username | **Yes** |
 | `DB_PASSWORD` | TiDB database password | **Yes** |
+| `DB_URL` | Leave unset; the default URL enables `sslMode=VERIFY_IDENTITY` | No |
 | `TIDB_CA_TRUSTSTORE_URL` | `file:/opt/java/openjdk/lib/security/cacerts` | No |
 | `TIDB_CA_TRUSTSTORE_TYPE` | `PKCS12` | No |
 | `TIDB_CA_TRUSTSTORE_PASSWORD` | `changeit` (built-in Java truststore password) | No |
@@ -168,9 +168,19 @@ This repository is prepared for manual setup; it does not create Render services
 | `COOKIE_SECURE` | `true` | No |
 | `COOKIE_SAME_SITE` | `None` for separate Render domains; `Lax` for same-site custom domains | No |
 | `DB_POOL_MAX` / `DB_POOL_MIN` | `5` / `1` | No |
+| `SERPAPI_API_KEY` | Key from your SerpAPI account; required for Google Jobs results | **Yes** |
+| `GEMINI_API_KEY` | Optional; omit to keep AI integrations unavailable | **Yes, if configured** |
+| `GEMINI_MODEL` | `gemini-3.1-flash-lite` (default) | No |
+| `JWT_EXPIRATION_MS` | `604800000` (7 days; default) | No |
+| `PORT` | Supplied by Render; do not set manually | No |
+| `MAIL_HOST` | `smtp.gmail.com` (default; unused while mail is disabled) | No |
+| `MAIL_PORT` | `587` (default; unused while mail is disabled) | No |
+| `EMAIL_USER` / `EMAIL_PASS` | Leave unset while mail is disabled | **Yes, if configured** |
+| `MAIL_FROM_NAME` | `Trackly` (default) | No |
 | `MAIL_ENABLED` | `false` | No |
+| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Leave unset; payment integration stays disabled | **Yes for secret** |
 
-`PORT` is provided by Render; do not hardcode it. Leave `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `GEMINI_API_KEY`, `SERPAPI_API_KEY`, `EMAIL_USER`, and `EMAIL_PASS` unset unless you separately approve and configure those integrations. In particular, do not set `MAIL_ENABLED=true` or payment keys for this deployment.
+`PORT` is provided by Render; do not hardcode it. Job search will not return live results until a valid `SERPAPI_API_KEY` is entered. Use your existing account/free quota; this project does not create or purchase a provider plan. Leave `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` unset. Do not set `MAIL_ENABLED=true` or configure mail credentials for this deployment. Leave `GEMINI_API_KEY` unset unless you separately choose to enable AI features.
 
 Render's default frontend and backend hosts are separate browser sites. Use `COOKIE_SAME_SITE=None` with `COOKIE_SECURE=true`; unsafe API requests are also checked against the exact configured `CORS_ALLOWED_ORIGINS`. Some browsers block cross-site cookies regardless of this setting. If you already control a domain, using frontend and backend subdomains under the same registrable domain and `COOKIE_SAME_SITE=Lax` is more compatible; no domain purchase is required for this preparation.
 
@@ -179,10 +189,15 @@ Render's default frontend and backend hosts are separate browser sites. Use `COO
 1. Create a **Static Site** from the same repository and select the `main` branch.
 2. Set **Root Directory** to `frontend`.
 3. Set build command to `npm ci && npm run build`, publish directory to `dist`.
-4. Set `VITE_API_BASE_URL` to the backend's public HTTPS origin (no `/api` suffix).
+4. Set the frontend environment variable:
+
+   | Variable | Value | Secret? |
+   | --- | --- | --- |
+   | `VITE_API_BASE_URL` | Backend public HTTPS origin, e.g. `https://<backend>.onrender.com` (no `/api` suffix) | No |
+
 5. In the Static Site's **Redirects/Rewrites** settings, add a rule with **Source** `/*`, **Destination** `/index.html`, and **Action** **Rewrite** so direct visits and refreshes on React Router paths serve the app.
 
-Only `VITE_API_BASE_URL` is required. Vite variables are public and embedded in built assets; never put passwords, tokens, private keys, or other secrets in `VITE_*` variables. Do not set `VITE_RAZORPAY_KEY_ID` unless real payments are approved.
+`VITE_API_BASE_URL` is the only frontend variable required. Vite variables are public and embedded in built assets; never put passwords, tokens, private keys, or other secrets in `VITE_*` variables. Do not set `VITE_RAZORPAY_KEY_ID` unless real payments are approved.
 
 ### TiDB network access
 

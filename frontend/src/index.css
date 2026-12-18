@@ -1300,9 +1300,41 @@ textarea {
     font-size: 9px;
 }
 
-.job-card__apply {
+.job-card__actions {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 14px;
+}
+
+.job-card__actions .ui-button {
+    min-width: 0;
+    flex: 1;
+    justify-content: center;
+    padding: 0 9px;
+    font-size: 10px;
+}
+
+.job-card__actions .job-card__apply {
     justify-content: space-between;
-    margin-top: 14px;
+}
+
+.job-search-warning {
+    margin: -14px 0 22px;
+    border: 1px solid #e8d8ae;
+    border-radius: 10px;
+    padding: 10px 13px;
+    background: #fffaf0;
+    color: #765b20;
+    font-size: 11px;
+}
+
+.job-search-warning p {
+    margin: 0;
+}
+
+.job-search-warning p + p {
+    margin-top: 5px;
 }
 
 .job-search-empty {
@@ -1516,6 +1548,12 @@ textarea {
     letter-spacing: -0.035em;
 }
 
+.resume-editor-toolbar__hint {
+    margin: 5px 0 0;
+    color: var(--muted);
+    font-size: 10px;
+}
+
 .resume-editor-layout {
     display: grid;
     width: min(100%, 1280px);
@@ -1674,6 +1712,21 @@ textarea {
     background: #e9eef1;
 }
 
+.resume-preview__caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 16px;
+    color: #536477;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.resume-preview__caption span:last-child {
+    color: var(--accent-dark);
+}
+
 .resume-preview__frame {
     max-height: calc(100vh - 135px);
     overflow: auto;
@@ -1687,7 +1740,116 @@ textarea {
     padding: 48px;
     background: #fff;
     box-shadow: 0 8px 26px rgba(34, 48, 62, 0.13);
-    color: #172436;
+    color: #1f2937;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.resume-preview__identity {
+    border-bottom: 2px solid #047857;
+    padding-bottom: 17px;
+    text-align: center;
+}
+
+.resume-preview__template-name {
+    margin: 0 0 8px;
+    color: #047857;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+}
+
+.resume-preview__identity h1 {
+    margin: 0;
+    color: #111827;
+    font-size: 25px;
+    font-weight: 750;
+    letter-spacing: 0.01em;
+}
+
+.resume-preview__contact {
+    margin: 8px 0 0;
+    color: #526174;
+    font-size: 9px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.resume-preview__section {
+    margin-top: 21px;
+}
+
+.resume-preview__section h2 {
+    margin: 0 0 9px;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 5px;
+    color: #047857;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+}
+
+.resume-preview__section p,
+.resume-preview__section li {
+    color: #283548;
+    font-size: 10px;
+    line-height: 1.55;
+}
+
+.resume-preview__section > p {
+    margin: 0;
+}
+
+.resume-preview__placeholder {
+    color: #8995a4 !important;
+    font-style: italic;
+}
+
+.resume-preview__entry {
+    margin-top: 11px;
+}
+
+.resume-preview__entry-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.resume-preview__entry-heading strong {
+    color: #1f2937;
+    font-size: 10px;
+}
+
+.resume-preview__entry-heading span,
+.resume-preview__entry-meta {
+    color: #657386;
+    font-size: 9px;
+}
+
+.resume-preview__entry-meta {
+    margin: 3px 0 0;
+}
+
+.resume-preview__section ul {
+    display: grid;
+    gap: 4px;
+    margin: 6px 0 0;
+    padding-left: 17px;
+}
+
+.resume-preview__skills {
+    display: grid;
+    gap: 4px;
+}
+
+.resume-preview__skills p {
+    margin: 0;
+}
+
+.resume-preview__skills strong {
+    color: #1f2937;
 }
 
 .plan-grid {
@@ -2954,6 +3116,18 @@ textarea {
     .resume-preview__paper {
         min-height: 780px;
         padding: 24px;
+    }
+
+    .resume-preview__caption {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .resume-preview__entry-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 3px;
     }
 
     .plan-grid {

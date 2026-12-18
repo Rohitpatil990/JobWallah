@@ -17,7 +17,16 @@ RUN keytool -importcert -noprompt -trustcacerts -alias isrg-root-x1 \
     groupadd --system --gid 10001 jobwallah && \
     useradd --system --uid 10001 --gid jobwallah --home-dir /app jobwallah && \
     chown jobwallah:jobwallah /app
-COPY --from=build /workspace/target/jobwallah-backend-1.0.0.jar app.jar
 USER jobwallah
+RUN set -eu; \
+    test -r "$JAVA_HOME/lib/security/cacerts"; \
+    keytool -list -keystore "$JAVA_HOME/lib/security/cacerts" \
+      -storetype PKCS12 -storepass changeit -alias isrg-root-x1 >/dev/null; \
+    fingerprint="$(keytool -list -v -keystore "$JAVA_HOME/lib/security/cacerts" \
+      -storetype PKCS12 -storepass changeit -alias isrg-root-x1 \
+      | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' \
+      | head -n 1 | tr -d '[:space:]:' )"; \
+    test "$fingerprint" = "96BCEC06264976F37460779ACF28C5A7CFE8A3C0AAE11A8FFCEE05C0BDDF08C6"
+COPY --from=build /workspace/target/jobwallah-backend-1.0.0.jar app.jar
 EXPOSE 8080
 ENTRYPOINT ["java","-jar","/app/app.jar"]

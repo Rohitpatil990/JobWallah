@@ -35,7 +35,9 @@ const MyResumes = () => {
       const url = window.URL.createObjectURL(blob)
       const anchor = document.createElement('a')
       anchor.href = url
-      anchor.download = `${resume.personalInfo.name.replace(/\s+/g, '_')}_Resume.pdf`
+      const filename = (resume.personalInfo?.name?.trim() || 'Resume')
+        .replace(/[^\w-]+/g, '_')
+      anchor.download = `${filename}_Resume.pdf`
       document.body.appendChild(anchor)
       anchor.click()
       window.URL.revokeObjectURL(url)

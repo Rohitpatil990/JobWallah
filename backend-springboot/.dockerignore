@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+target/
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.pem
+*.crt
+*.cer
+*.key

@@ -12,6 +12,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -46,14 +47,17 @@ class ApplicationServiceTest {
                     return application;
                 });
 
+        String notes = "Location: Remote\nListing: https://jobs.example.com/developer";
         ApplicationRequest request = new ApplicationRequest(
-                "Acme", "Developer", ApplicationStatus.Applied, null, "notes");
+                "Acme", "Developer", ApplicationStatus.Applied, null, notes);
 
-        applicationService.create("user-1", request);
+        var response = applicationService.create("user-1", request);
 
+        assertEquals(notes, response.notes());
         verify(applicationRepository).save(org.mockito.ArgumentMatchers.argThat(application ->
                 application.getUser() == user
                         && "Acme".equals(application.getCompany())
-                        && "Developer".equals(application.getRole())));
+                        && "Developer".equals(application.getRole())
+                        && notes.equals(application.getNotes())));
     }
 }

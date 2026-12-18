@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { FaArrowLeft, FaBriefcase } from 'react-icons/fa'
 import { useApplicationStore } from '../store/application.store.js'
 import Button from '../components/ui/Button.jsx'
 import PageHeader from '../components/ui/PageHeader.jsx'
+import { getApplicationPrefillFromJob } from '../utils/jobApplicationPrefill.js'
 
 const initialForm = {
   company: '',
@@ -14,7 +15,11 @@ const initialForm = {
 }
 
 const CreateApplication = () => {
-  const [form, setForm] = useState(initialForm)
+  const location = useLocation()
+  const [form, setForm] = useState(() => ({
+    ...initialForm,
+    ...getApplicationPrefillFromJob(location.state?.job)
+  }))
   const navigate = useNavigate()
   const { createApplication, loading, err } = useApplicationStore()
 
@@ -49,6 +54,7 @@ const CreateApplication = () => {
           <div>
             <h2>Opportunity details</h2>
             <p>Company and role are required to save this application.</p>
+            {location.state?.job && <p>Review the job details and add your application progress.</p>}
           </div>
         </div>
 

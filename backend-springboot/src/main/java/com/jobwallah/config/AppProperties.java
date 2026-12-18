@@ -71,7 +71,6 @@ public class AppProperties {
         private int freeDailyLimit = 3;
         private String serpapiKey;
         private String serpapiBaseUrl = "https://serpapi.com/search";
-        private String linkedinBaseUrl = "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search";
         private int timeoutSeconds = 10;
     }
 

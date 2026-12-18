@@ -30,6 +30,9 @@ pnpm-debug.log*
 *.pfx
 *.jks
 *.keystore
+*.key
+*.crt
+*.cer
 
 # IDEs and editor state
 .idea/

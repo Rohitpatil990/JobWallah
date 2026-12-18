@@ -107,6 +107,16 @@ class GeminiClientTest {
     }
 
     @Test
+    void reportsWhenGeminiApiKeyIsMissing() {
+        properties.getGemini().setApiKey(" ");
+
+        ExternalServiceException exception = assertThrows(
+                ExternalServiceException.class, () -> client.generate("Test prompt"));
+
+        assertEquals("Gemini API key is not configured", exception.getMessage());
+    }
+
+    @Test
     void retriesTemporaryGeminiCapacityErrors() {
         server.expect(requestTo(properties.getGemini().getBaseUrl()))
                 .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE)

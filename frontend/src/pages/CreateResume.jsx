@@ -88,7 +88,9 @@ const ResumeEditor = ({ user }) => {
             const url = window.URL.createObjectURL(blob)
             const a = document.createElement('a')
             a.href = url
-            a.download = `${resumeData.personalInfo.name.replace(/\s+/g, '_')}_Resume.pdf`
+            const filename = (resumeData.personalInfo?.name?.trim() || 'Resume')
+                .replace(/[^\w-]+/g, '_')
+            a.download = `${filename}_Resume.pdf`
             document.body.appendChild(a)
             a.click()
             window.URL.revokeObjectURL(url)
@@ -127,6 +129,7 @@ const ResumeEditor = ({ user }) => {
                     <div>
                         <p className="page-eyebrow">Resume workspace</p>
                         <h1>{currentResumeId ? 'Edit Resume' : 'Create Resume'}</h1>
+                        <p className="resume-editor-toolbar__hint">Default professional layout · Changes update the preview live</p>
                     </div>
                 </div>
                 <div className="resume-editor-toolbar__actions">

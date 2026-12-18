@@ -17,12 +17,17 @@ const initialForm = {
 
 const JobSearch = () => {
   const location = useLocation()
-  const { jobs, isLoading, searchesRemaining, error, searchJobs } = useJobSearchStore()
+  const { jobs, isLoading, searchesRemaining, error, warnings, hasSearched, searchJobs } = useJobSearchStore()
   const { showToast } = useToastStore()
   const [formData, setFormData] = useState(() => ({
     ...initialForm,
     ...location.state?.search
   }))
+  const emptyResultsMessage = error
+    ? 'Review the provider status above or try again later.'
+    : searchesRemaining === 0
+      ? 'Your free daily search allowance has been used. Return after it resets or explore Premium.'
+      : 'No listings matched this search. Try a broader title or location.'
 
   useEffect(() => {
     const search = location.state?.search
@@ -153,15 +158,20 @@ const JobSearch = () => {
         </div>
 
         <div className="job-search-form__footer">
-          <span>Listings are provided by the configured job-search service.</span>
-          <Button type="submit" disabled={isLoading}>
+          <span>Google Jobs listings are provided by SerpAPI and may not include every opening.</span>
+          <Button type="submit" disabled={isLoading || searchesRemaining === 0}>
             <FaSearch aria-hidden="true" />
-            {isLoading ? 'Searching…' : 'Search jobs'}
+            {isLoading ? 'Searching…' : searchesRemaining === 0 ? 'Daily limit reached' : 'Search jobs'}
           </Button>
         </div>
       </form>
 
       {error && <p className="page-alert" role="alert">{error}</p>}
+      {warnings.length > 0 && (
+        <div className="job-search-warning" role="status">
+          {warnings.map((warning, index) => <p key={`${warning}-${index}`}>{warning}</p>)}
+        </div>
+      )}
 
       {jobs.length > 0 ? (
         <section className="job-results">
@@ -187,16 +197,25 @@ const JobSearch = () => {
                 </div>
                 {job.description && <p className="job-card__description">{job.description}</p>}
                 {job.postedDate && <p className="job-card__posted">Posted {job.postedDate}</p>}
-                {job.applyLink && (
-                  <a
-                    className="ui-button ui-button--secondary job-card__apply"
-                    href={job.applyLink}
-                    target="_blank"
-                    rel="noreferrer"
+                <div className="job-card__actions">
+                  <Link
+                    className="ui-button ui-button--secondary"
+                    to="/applications/new"
+                    state={{ job }}
                   >
-                    View listing <FaExternalLinkAlt aria-hidden="true" />
-                  </a>
-                )}
+                    Track application
+                  </Link>
+                  {job.applyLink && (
+                    <a
+                      className="ui-button ui-button--secondary job-card__apply"
+                      href={job.applyLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      View listing <FaExternalLinkAlt aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
               </article>
             ))}
           </div>
@@ -207,8 +226,12 @@ const JobSearch = () => {
         <div className="job-search-empty empty-state">
           <div>
             <span className="empty-state__icon"><FaSearch aria-hidden="true" /></span>
-            <h2>Start with a role or skill</h2>
-            <p>Search results will appear here when you submit a query.</p>
+            <h2>{hasSearched ? 'No listings to show' : 'Start with a role or skill'}</h2>
+            <p>
+              {hasSearched
+                ? emptyResultsMessage
+                : 'Search results will appear here when you submit a query.'}
+            </p>
           </div>
         </div>
       )}

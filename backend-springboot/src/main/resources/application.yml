@@ -2,6 +2,10 @@ server:
   port: ${PORT:8080}
 
 spring:
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
   application:
     name: jobwallah-backend
   http:
@@ -89,7 +93,6 @@ app:
     free-daily-limit: 3
     serpapi-key: ${SERPAPI_API_KEY:}
     serpapi-base-url: https://serpapi.com/search
-    linkedin-base-url: https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search
     timeout-seconds: 10
   mail:
     from-name: ${MAIL_FROM_NAME:Trackly}

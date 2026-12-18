@@ -1,101 +1,140 @@
-const ResumePreview = ({ resumeData }) => {
+const ResumePreview = ({ resumeData = {} }) => {
+    const personalInfo = resumeData.personalInfo || {}
+    const education = Array.isArray(resumeData.education) ? resumeData.education : []
+    const experience = Array.isArray(resumeData.experience) ? resumeData.experience : []
+    const projects = Array.isArray(resumeData.projects) ? resumeData.projects : []
+    const achievements = Array.isArray(resumeData.achievements) ? resumeData.achievements : []
+    const skills = resumeData.skills || {}
+    const skillGroups = [
+        ['Languages', skills.languages],
+        ['Frameworks', skills.frameworks],
+        ['AI & ML', skills.aiTools],
+        ['Databases & Cloud', skills.databases],
+        ['Core CS', skills.coreCS]
+    ].filter(([, values]) => Array.isArray(values) && values.some(Boolean))
+
+    const contactDetails = [
+        personalInfo.email,
+        personalInfo.phone,
+        personalInfo.location,
+        personalInfo.linkedin,
+        personalInfo.github
+    ].filter(Boolean)
+
     return (
         <section className="resume-preview" aria-label="Live resume preview">
+            <div className="resume-preview__caption">
+                <span>Live preview</span>
+                <span>Default template · Professional</span>
+            </div>
             <div className="resume-preview__frame">
-                    <div className="resume-preview__paper" id="resume-content">
-                        <div className="text-center mb-6">
-                            <h1 className="text-2xl font-bold mb-2 text-black">{resumeData.personalInfo.name}</h1>
-                            <div className="text-sm text-gray-600">{[resumeData.personalInfo.phone, resumeData.personalInfo.email, resumeData.personalInfo.linkedin, resumeData.personalInfo.github].filter(Boolean).join(' | ')}</div>
-                        </div>
-
-                        {resumeData.summary && (
-                            <div className="mb-5">
-                                <h2 className="text-sm font-bold uppercase mb-2 border-b border-black pb-1 text-black">Summary</h2>
-                                <p className="text-sm leading-relaxed text-black">{resumeData.summary}</p>
-                            </div>
+                <article className="resume-preview__paper" id="resume-content">
+                    <header className="resume-preview__identity">
+                        <p className="resume-preview__template-name">Professional resume</p>
+                        <h1>{personalInfo.name?.trim() || 'Your Name'}</h1>
+                        {contactDetails.length > 0 ? (
+                            <p className="resume-preview__contact">{contactDetails.join(' · ')}</p>
+                        ) : (
+                            <p className="resume-preview__placeholder">Add your contact details in Basic.</p>
                         )}
+                    </header>
 
-                        {resumeData.education.length > 0 && resumeData.education[0].institution && (
-                            <div className="mb-5">
-                                <h2 className="text-sm font-bold uppercase mb-2 border-b border-black pb-1 text-black">Education</h2>
-                                {resumeData.education.map((edu, index) => (
-                                    <div key={index} className="mb-3">
-                                        <div className="flex justify-between items-start">
-                                            <div><h3 className="font-bold text-sm text-black">{edu.institution}</h3><p className="text-sm italic text-gray-700">{edu.degree}</p></div>
-                                            <div className="text-right text-sm text-gray-700"><p>{edu.location}</p><p>{edu.startDate} - {edu.endDate}</p></div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
+                    <section className="resume-preview__section">
+                        <h2>Professional Summary</h2>
+                        {resumeData.summary ? (
+                            <p>{resumeData.summary}</p>
+                        ) : (
+                            <p className="resume-preview__placeholder">Add a concise summary of your experience and strengths.</p>
                         )}
+                    </section>
 
-                        {resumeData.experience.length > 0 && resumeData.experience[0].role && (
-                            <div className="mb-5">
-                                <h2 className="text-sm font-bold uppercase mb-2 border-b border-black pb-1 text-black">Experience</h2>
-                                {resumeData.experience.map((exp, index) => (
-                                    <div key={index} className="mb-3">
-                                        <div className="flex justify-between items-start mb-1">
-                                            <h3 className="font-bold text-sm text-black">{exp.role}</h3>
-                                            <p className="text-sm text-gray-700">{exp.startDate} - {exp.endDate}</p>
-                                        </div>
-                                        <div className="flex justify-between items-start mb-2">
-                                            <p className="text-sm italic text-gray-700">{exp.company}</p>
-                                            <p className="text-sm text-gray-700">{exp.location}</p>
-                                        </div>
-                                        <ul className="text-sm space-y-1">
-                                            {exp.bullets.map((bullet, bulletIndex) => bullet && (
-                                                <li key={bulletIndex} className="flex text-black"><span className="mr-2">•</span><span className="leading-relaxed">{bullet}</span></li>
-                                            ))}
-                                        </ul>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-
-                        {resumeData.projects.length > 0 && resumeData.projects[0].name && (
-                            <div className="mb-5">
-                                <h2 className="text-sm font-bold uppercase mb-2 border-b border-black pb-1 text-black">Projects</h2>
-                                {resumeData.projects.map((project, index) => (
-                                    <div key={index} className="mb-3">
-                                        <div className="flex justify-between items-start mb-1">
-                                            <h3 className="font-bold text-sm text-black">{project.name}</h3>
-                                            <p className="text-sm text-gray-700">{project.startDate} - {project.endDate}</p>
-                                        </div>
-                                        <p className="text-sm italic mb-2 text-gray-700">{project.techStack.join(', ')}</p>
-                                        <ul className="text-sm space-y-1">
-                                            {project.bullets.map((bullet, bulletIndex) => bullet && (
-                                                <li key={bulletIndex} className="flex text-black"><span className="mr-2">•</span><span className="leading-relaxed">{bullet}</span></li>
-                                            ))}
-                                        </ul>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-
-                        {(resumeData.skills.languages.length > 0 || resumeData.skills.frameworks.length > 0 || resumeData.skills.aiTools.length > 0 || resumeData.skills.databases.length > 0 || resumeData.skills.coreCS.length > 0) && (
-                            <div className="mb-5">
-                                <h2 className="text-sm font-bold uppercase mb-2 border-b border-black pb-1 text-black">Technical Skills</h2>
-                                <div className="text-sm space-y-1 text-black">
-                                    {resumeData.skills.languages.length > 0 && <p><span className="font-bold">Languages:</span> {resumeData.skills.languages.join(', ')}</p>}
-                                    {resumeData.skills.frameworks.length > 0 && <p><span className="font-bold">Frameworks & Libraries:</span> {resumeData.skills.frameworks.join(', ')}</p>}
-                                    {resumeData.skills.aiTools.length > 0 && <p><span className="font-bold">AI & ML Tools:</span> {resumeData.skills.aiTools.join(', ')}</p>}
-                                    {resumeData.skills.databases.length > 0 && <p><span className="font-bold">Databases & Cloud:</span> {resumeData.skills.databases.join(', ')}</p>}
-                                    {resumeData.skills.coreCS.length > 0 && <p><span className="font-bold">Core CS:</span> {resumeData.skills.coreCS.join(', ')}</p>}
+                    <section className="resume-preview__section">
+                        <h2>Experience</h2>
+                        {experience.some(entry => entry?.role || entry?.company) ? experience.map((entry, index) => (
+                            <div className="resume-preview__entry" key={index}>
+                                <div className="resume-preview__entry-heading">
+                                    <strong>{[entry.role, entry.company].filter(Boolean).join(' · ')}</strong>
+                                    <span>{[entry.startDate, entry.endDate].filter(Boolean).join(' – ')}</span>
                                 </div>
+                                {entry.location && <p className="resume-preview__entry-meta">{entry.location}</p>}
+                                {Array.isArray(entry.bullets) && entry.bullets.some(Boolean) && (
+                                    <ul>
+                                        {entry.bullets.filter(Boolean).map((bullet, bulletIndex) => (
+                                            <li key={bulletIndex}>{bullet}</li>
+                                        ))}
+                                    </ul>
+                                )}
                             </div>
+                        )) : (
+                            <p className="resume-preview__placeholder">Add roles, employers, dates, and accomplishments.</p>
                         )}
+                    </section>
 
-                        {resumeData.achievements.length > 0 && resumeData.achievements[0] && (
-                            <div className="mb-5">
-                                <h2 className="text-sm font-bold uppercase mb-2 border-b border-black pb-1 text-black">Achievements</h2>
-                                <ul className="text-sm space-y-1">
-                                    {resumeData.achievements.map((achievement, index) => achievement && (
-                                        <li key={index} className="flex text-black"><span className="mr-2">•</span><span className="leading-relaxed">{achievement}</span></li>
-                                    ))}
-                                </ul>
+                    <section className="resume-preview__section">
+                        <h2>Education</h2>
+                        {education.some(entry => entry?.institution || entry?.degree) ? education.map((entry, index) => (
+                            <div className="resume-preview__entry" key={index}>
+                                <div className="resume-preview__entry-heading">
+                                    <strong>{[entry.institution, entry.degree].filter(Boolean).join(' · ')}</strong>
+                                    <span>{[entry.startDate, entry.endDate].filter(Boolean).join(' – ')}</span>
+                                </div>
+                                {entry.location && <p className="resume-preview__entry-meta">{entry.location}</p>}
                             </div>
+                        )) : (
+                            <p className="resume-preview__placeholder">Add your education and qualifications.</p>
                         )}
-                    </div>
+                    </section>
+
+                    <section className="resume-preview__section">
+                        <h2>Projects</h2>
+                        {projects.some(project => project?.name) ? projects.map((project, index) => (
+                            <div className="resume-preview__entry" key={index}>
+                                <div className="resume-preview__entry-heading">
+                                    <strong>{project.name}</strong>
+                                    <span>{[project.startDate, project.endDate].filter(Boolean).join(' – ')}</span>
+                                </div>
+                                {Array.isArray(project.techStack) && project.techStack.length > 0 && (
+                                    <p className="resume-preview__entry-meta">{project.techStack.join(', ')}</p>
+                                )}
+                                {Array.isArray(project.bullets) && project.bullets.some(Boolean) && (
+                                    <ul>
+                                        {project.bullets.filter(Boolean).map((bullet, bulletIndex) => (
+                                            <li key={bulletIndex}>{bullet}</li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
+                        )) : (
+                            <p className="resume-preview__placeholder">Add projects that demonstrate your skills.</p>
+                        )}
+                    </section>
+
+                    <section className="resume-preview__section">
+                        <h2>Technical Skills</h2>
+                        {skillGroups.length > 0 ? (
+                            <div className="resume-preview__skills">
+                                {skillGroups.map(([label, values]) => (
+                                    <p key={label}><strong>{label}:</strong> {values.filter(Boolean).join(', ')}</p>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="resume-preview__placeholder">Add relevant skills in the Skills section.</p>
+                        )}
+                    </section>
+
+                    <section className="resume-preview__section">
+                        <h2>Achievements</h2>
+                        {achievements.some(Boolean) ? (
+                            <ul>
+                                {achievements.filter(Boolean).map((achievement, index) => (
+                                    <li key={index}>{achievement}</li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="resume-preview__placeholder">Add awards, certifications, or other highlights.</p>
+                        )}
+                    </section>
+                </article>
             </div>
         </section>
     )
