@@ -17,7 +17,7 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("JobWallah Career Productivity API")
                         .version("1.0.0")
-                        .description("Spring Boot 3 + MySQL REST API migrated from the JobWallah Node.js backend"))
+                        .description("Spring Boot 4 + MySQL REST API migrated from the JobWallah Node.js backend"))
                 .addSecurityItem(new SecurityRequirement().addList("cookieAuth"))
                 .components(new Components()
                         .addSecuritySchemes("cookieAuth", new SecurityScheme()

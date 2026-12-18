@@ -19,7 +19,7 @@ Third-party features require their respective API or SMTP credentials. AI, SerpA
 
 ## Technology
 
-- **Backend:** Java 21, Spring Boot 3.4, Spring MVC, Spring Security, Spring Data JPA, Maven
+- **Backend:** Java 21, Spring Boot 4.2, Spring MVC, Spring Security, Spring Data JPA, Maven
 - **Data:** MySQL 8, Flyway migrations
 - **Backend integrations:** JWT (JJWT), Google Gemini, Razorpay, SerpAPI, LinkedIn guest job listings, JavaMail, PDFBox, Jsoup
 - **Frontend:** React 19, Vite 7, Tailwind CSS 4, React Router 7, Zustand, Axios
@@ -39,7 +39,7 @@ docker-compose.yml    Local MySQL, Spring Boot, and frontend services
 ## Requirements
 
 - Docker Desktop with Docker Compose (recommended), or
-- Java 21, Maven 3.9+, MySQL 8, Node.js 22+, and npm
+- Java 21, Maven 3.9.16, MySQL 8, Node.js 22+, and npm
 
 ## Run with Docker Compose
 
@@ -49,7 +49,7 @@ From the repository root, create a local environment file and set your own value
 Copy-Item .env.example .env
 ```
 
-Edit `.env` before starting. Set a private `DB_PASSWORD` and a unique `JWT_SECRET` of at least 32 characters. The example values are placeholders for local development, not production credentials. Leave optional integration keys blank unless you have configured those services.
+Edit `.env` before starting. Set a private `DB_PASSWORD` and a unique `JWT_SECRET` of at least 32 bytes. The example values are placeholders for local development, not production credentials. Leave optional integration keys blank unless you have configured those services.
 
 Start the application:
 
@@ -73,17 +73,41 @@ Stop the services with `docker compose down`. The MySQL data volume is retained.
 
 ### Database
 
-Create a MySQL database named `jobwallah`. Configure `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` for the Spring Boot application. Flyway applies the schema migrations at startup.
+The application can connect to TiDB Cloud Starter using `DB_HOST`, `DB_PORT`, and `DB_NAME`. TLS certificate and hostname verification are enabled with Connector/J `sslMode=VERIFY_IDENTITY`. Flyway applies the existing schema migrations at startup.
+
+For local TiDB Cloud use, download the [ISRG Root X1 certificate](https://letsencrypt.org/certs/isrgrootx1.pem), which TiDB Cloud Starter uses as its trusted root, then import it into a PKCS12 truststore. In PowerShell, set the truststore password privately and create the truststore:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\Documents\tidb" | Out-Null
+$env:TIDB_CA_CERT_PATH = "$HOME\Documents\tidb\isrgrootx1.pem"
+$env:TIDB_CA_TRUSTSTORE_FILE = "$HOME\Documents\tidb\tidb-ca.p12"
+$env:TIDB_CA_TRUSTSTORE_PASSWORD = [guid]::NewGuid().ToString("N")
+keytool -importcert -noprompt -trustcacerts -alias isrg-root-x1 `
+  -file $env:TIDB_CA_CERT_PATH `
+  -keystore $env:TIDB_CA_TRUSTSTORE_FILE `
+  -storetype PKCS12 `
+  -storepass $env:TIDB_CA_TRUSTSTORE_PASSWORD
+
+$env:DB_USERNAME = Read-Host "TiDB DB_USERNAME"
+$secureDbPassword = Read-Host "TiDB DB_PASSWORD" -AsSecureString
+$env:DB_PASSWORD = (New-Object System.Net.NetworkCredential("", $secureDbPassword)).Password
+$env:TIDB_CA_TRUSTSTORE_URL = "file:/C:/Users/YourName/Documents/tidb/tidb-ca.p12"
+$env:TIDB_CA_TRUSTSTORE_TYPE = "PKCS12"
+```
+
+Replace `YourName` with your Windows account folder in `TIDB_CA_TRUSTSTORE_URL`; URL-encode spaces as `%20`. Set `TIDB_CA_TRUSTSTORE_PASSWORD` to the password generated for the store and set these variables in the same PowerShell terminal before launching the backend. On Render, do not use this Windows path: the Docker image adds the public ISRG Root X1 CA to its Java 21 truststore, whose Linux path is `/opt/java/openjdk/lib/security/cacerts`. Set `TIDB_CA_TRUSTSTORE_URL=file:/opt/java/openjdk/lib/security/cacerts`, `TIDB_CA_TRUSTSTORE_TYPE=PKCS12`, and `TIDB_CA_TRUSTSTORE_PASSWORD=changeit`; the built-in truststore password is not a private credential. The sample values in `backend-springboot/.env.example` are documentation only; Spring Boot does not load `.env` files automatically. Do not commit credentials or truststores.
+
+For Docker Compose's local MySQL service, its configured `DB_URL` continues to override the TiDB default. For any other local MySQL database, set `DB_URL` to its full JDBC URL.
 
 ### Spring Boot API
 
-From `backend-springboot/`, use Java 21 and Maven:
+From `backend-springboot/`, use Java 21 and Maven 3.9.16:
 
 ```powershell
 mvn spring-boot:run
 ```
 
-Set `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, and `JWT_SECRET` in the process environment first. `JWT_SECRET` must be a private value of at least 32 characters. Set `CORS_ALLOWED_ORIGINS` to the frontend origin if it differs from `http://localhost:5173`.
+Set `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `TIDB_CA_TRUSTSTORE_URL`, `TIDB_CA_TRUSTSTORE_PASSWORD`, and `JWT_SECRET` in the process environment first, as described above. `DB_URL` is only needed to override the TiDB default. `JWT_SECRET` must be a private value of at least 32 bytes. Set `CORS_ALLOWED_ORIGINS` to the frontend origin if it differs from `http://localhost:5173`.
 
 ### Frontend
 
@@ -103,16 +127,66 @@ The backend-specific `backend-springboot/.env.example` is a reference for runnin
 
 | Variable | Purpose |
 | --- | --- |
-| `DB_URL` | JDBC URL for MySQL (Compose sets the internal service URL) |
-| `DB_USERNAME`, `DB_PASSWORD` | MySQL credentials |
-| `JWT_SECRET` | Private signing secret; use at least 32 characters |
+| `DB_URL` | Optional full JDBC URL override (Compose sets the internal MySQL URL); otherwise the TiDB URL is assembled from the variables below |
+| `DB_HOST`, `DB_PORT`, `DB_NAME` | TiDB-compatible MySQL host, port, and database name |
+| `DB_USERNAME`, `DB_PASSWORD` | Database credentials; configure privately in the process environment |
+| `TIDB_CA_TRUSTSTORE_URL`, `TIDB_CA_TRUSTSTORE_TYPE`, `TIDB_CA_TRUSTSTORE_PASSWORD` | File URL, type, and password for the TiDB CA truststore. Render uses the Java truststore in the Docker image. |
+| `JWT_SECRET` | Private signing secret; use at least 32 bytes |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated allowed frontend origins |
+| `COOKIE_SECURE`, `COOKIE_SAME_SITE` | Set `true` and `None` for Render's separate `onrender.com` service domains |
+| `DB_POOL_MAX`, `DB_POOL_MIN` | HikariCP pool bounds; default is 5 / 1 for the free-tier service |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini API access for AI features; set a valid key to use resume analysis, suggestions, and AI email drafts. The model defaults to `gemini-3.1-flash-lite`. |
 | `SERPAPI_API_KEY` | Optional Google Jobs search |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Optional Razorpay integration |
-| `MAIL_HOST`, `MAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, `MAIL_ENABLED` | Optional reminder email delivery; disabled by default in Compose |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Optional payment integration; leave unset until payments are explicitly approved |
+| `MAIL_HOST`, `MAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`, `MAIL_ENABLED` | Optional reminder email delivery; disabled by default |
 | `VITE_API_BASE_URL` | Spring API URL used by the frontend |
 | `DEMO_ACCOUNT_EMAIL`, `DEMO_ACCOUNT_PASSWORD` | Optional credentials for creating a demo account at backend startup; if used, provide both privately |
+
+## Deploy on Render
+
+This repository is prepared for manual setup; it does not create Render services.
+
+### Spring Boot Docker Web Service
+
+1. Create a **Web Service** from this repository and select **Docker**.
+2. Set **Root Directory** to `backend-springboot`; the Dockerfile in the repository is `backend-springboot/Dockerfile` (enter `Dockerfile` relative to that root).
+3. Use the existing `main` branch. Render supplies `PORT`; the application listens on `${PORT:8080}`. Set the health check path to `/api/health`.
+4. Add the environment variables below. Enter every secret value privately in Render; do not put credentials in the repository or frontend environment.
+
+| Variable | Value | Secret? |
+| --- | --- | --- |
+| `DB_HOST` | TiDB Cloud endpoint host from its Connect dialog | No |
+| `DB_PORT` | `4000` | No |
+| `DB_NAME` | `jobwallah` | No |
+| `DB_USERNAME` | TiDB database username | **Yes** |
+| `DB_PASSWORD` | TiDB database password | **Yes** |
+| `TIDB_CA_TRUSTSTORE_URL` | `file:/opt/java/openjdk/lib/security/cacerts` | No |
+| `TIDB_CA_TRUSTSTORE_TYPE` | `PKCS12` | No |
+| `TIDB_CA_TRUSTSTORE_PASSWORD` | `changeit` (built-in Java truststore password) | No |
+| `JWT_SECRET` | Random private value, at least 32 bytes | **Yes** |
+| `CORS_ALLOWED_ORIGINS` | Exact HTTPS origin of the Render Static Site, e.g. `https://<site>.onrender.com` | No |
+| `COOKIE_SECURE` | `true` | No |
+| `COOKIE_SAME_SITE` | `None` for separate Render domains; `Lax` for same-site custom domains | No |
+| `DB_POOL_MAX` / `DB_POOL_MIN` | `5` / `1` | No |
+| `MAIL_ENABLED` | `false` | No |
+
+`PORT` is provided by Render; do not hardcode it. Leave `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `GEMINI_API_KEY`, `SERPAPI_API_KEY`, `EMAIL_USER`, and `EMAIL_PASS` unset unless you separately approve and configure those integrations. In particular, do not set `MAIL_ENABLED=true` or payment keys for this deployment.
+
+Render's default frontend and backend hosts are separate browser sites. Use `COOKIE_SAME_SITE=None` with `COOKIE_SECURE=true`; unsafe API requests are also checked against the exact configured `CORS_ALLOWED_ORIGINS`. Some browsers block cross-site cookies regardless of this setting. If you already control a domain, using frontend and backend subdomains under the same registrable domain and `COOKIE_SAME_SITE=Lax` is more compatible; no domain purchase is required for this preparation.
+
+### React Static Site
+
+1. Create a **Static Site** from the same repository and select the `main` branch.
+2. Set **Root Directory** to `frontend`.
+3. Set build command to `npm ci && npm run build`, publish directory to `dist`.
+4. Set `VITE_API_BASE_URL` to the backend's public HTTPS origin (no `/api` suffix).
+5. In the Static Site's **Redirects/Rewrites** settings, add a rule with **Source** `/*`, **Destination** `/index.html`, and **Action** **Rewrite** so direct visits and refreshes on React Router paths serve the app.
+
+Only `VITE_API_BASE_URL` is required. Vite variables are public and embedded in built assets; never put passwords, tokens, private keys, or other secrets in `VITE_*` variables. Do not set `VITE_RAZORPAY_KEY_ID` unless real payments are approved.
+
+### TiDB network access
+
+TiDB Cloud Starter is accessed over its public endpoint and enforces authorized-network rules. Do not rely on a local computer IP allowlist. In the Render backend service's **Connect → Outbound** panel, retrieve the outbound CIDR ranges for its selected region and authorize those ranges in TiDB's **Settings → Networking** firewall rules. Recheck the ranges when changing Render region or if connectivity stops; Render notes that dedicated static outbound IPs are an add-on, so they are not required here. Do not use `0.0.0.0/0` as a workaround. Keep TLS certificate and hostname verification enabled.
 
 The legacy data seeder (`backend/seed.js`) clears and recreates its MongoDB collections. Run it only against a disposable database and set `SEED_USER_PASSWORD` to a private value of at least 12 characters first.
 
@@ -131,6 +205,8 @@ npm ci
 npm run build
 npm run lint
 ```
+
+The Playwright E2E suite requires a local Spring API and the local Docker Compose MySQL database. Its cleanup connects directly to that local MySQL service; never run it against a production or remote TiDB database.
 
 ## API
 

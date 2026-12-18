@@ -24,7 +24,7 @@ flowchart LR
     Cron --> SMTP
 ```
 
-## 2. Target Architecture (Spring Boot 3.x + Java 21 + MySQL 8)
+## 2. Target Architecture (Spring Boot 4.x + Java 21 + MySQL 8)
 
 We adopt a **clean modular monolithic architecture** inside `backend-springboot/`, strictly layered as:
 
@@ -37,7 +37,7 @@ flowchart TB
         Axios["Axios Client (VITE_API_BASE_URL, withCredentials=true)"]
     end
 
-    subgraph Backend["Spring Boot 3 Modular Monolith (Java 21)"]
+    subgraph Backend["Spring Boot 4 Modular Monolith (Java 21)"]
         Security["Spring Security + JwtAuthenticationFilter + RateLimitFilter"]
         subgraph Modules["Domain Modules"]
             Auth["auth"]

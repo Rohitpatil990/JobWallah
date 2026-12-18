@@ -48,7 +48,7 @@ README.md                 Setup, configuration, technology, and endpoint summary
 | Layer | Technologies found in manifests and configuration |
 |---|---|
 | Frontend | React 19, React Router 7, Zustand 5, Axios, Vite 7, Tailwind CSS 4, React Icons |
-| Active API | Java 21, Spring Boot 3.4.3, Spring MVC, Spring Security, Spring Data JPA, Bean Validation |
+| Active API | Java 21, Spring Boot 4.2.1, Spring MVC, Spring Security, Spring Data JPA, Bean Validation |
 | Persistence | MySQL 8, Flyway, HikariCP; Hibernate schema mode is `validate` |
 | AI and documents | Google Gemini Interactions API via Spring `RestClient`; Apache PDFBox for PDF text extraction and PDF creation |
 | Job listings | Jsoup parses LinkedIn guest-job HTML; optional SerpAPI integration for Google Jobs |

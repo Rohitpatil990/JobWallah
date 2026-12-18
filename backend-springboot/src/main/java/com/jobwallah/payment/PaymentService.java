@@ -16,7 +16,6 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,20 +63,17 @@ public class PaymentService {
 
     @Transactional
     public Map<String, Object> verify(String userId, VerifyRequest request) {
-        String payload = request.razorpay_order_id() + "|" + request.razorpay_payment_id();
-        String expected;
-        try {
-            Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(
-                    properties.getRazorpay().getKeySecret().getBytes(StandardCharsets.UTF_8),
-                    "HmacSHA256"
-            ));
-            expected = Base64.getUrlEncoder().withoutPadding().encodeToString(
-                    mac.doFinal(payload.getBytes(StandardCharsets.UTF_8))
-            );
-        } catch (Exception ex) {
-            throw new IllegalStateException("Unable to verify Razorpay signature", ex);
+        String keySecret = properties.getRazorpay().getKeySecret();
+        if (properties.getRazorpay().getKeyId().isBlank() || keySecret.isBlank()) {
+            throw new IllegalStateException("Razorpay keys not configured");
         }
+
+        User user = userRepository.findById(userId).orElseThrow();
+        if (!request.razorpay_order_id().equals(user.getRazorpayOrderId())) {
+            throw new BadRequestException("Payment verification failed");
+        }
+
+        String payload = request.razorpay_order_id() + "|" + request.razorpay_payment_id();
         String hexExpected = hmacHex(payload);
         if (!constantTimeEquals(hexExpected, request.razorpay_signature())) {
             throw new BadRequestException("Payment verification failed");
@@ -86,7 +82,6 @@ public class PaymentService {
         if (paymentRepository.findByRazorpayPaymentId(request.razorpay_payment_id()).isPresent()) {
             return Map.of("success", true, "message", "Payment verified successfully");
         }
-        User user = userRepository.findById(userId).orElseThrow();
         user.setPremium(true);
         user.setPremiumPurchaseDate(Instant.now());
         user.setRazorpayOrderId(request.razorpay_order_id());

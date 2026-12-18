@@ -8,8 +8,6 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.Date;
 
 @Service
@@ -47,14 +45,9 @@ public class JwtService {
 
     private SecretKey deriveKey(String rawSecret) {
         byte[] bytes = rawSecret.getBytes(StandardCharsets.UTF_8);
-        if (bytes.length >= 32) {
-            return Keys.hmacShaKeyFor(bytes);
+        if (bytes.length < 32) {
+            throw new IllegalArgumentException("JWT_SECRET must be at least 32 bytes");
         }
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            return Keys.hmacShaKeyFor(digest.digest(bytes));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 unavailable", e);
-        }
+        return Keys.hmacShaKeyFor(bytes);
     }
 }

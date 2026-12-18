@@ -56,8 +56,8 @@ public class AppProperties {
     @Getter
     @Setter
     public static class Razorpay {
-        private String keyId;
-        private String keySecret;
+        private String keyId = "";
+        private String keySecret = "";
         private String baseUrl = "https://api.razorpay.com/v1";
         private int premiumAmountPaise = 12900;
         private int premiumAmountInr = 129;
@@ -79,6 +79,6 @@ public class AppProperties {
     @Setter
     public static class Mail {
         private String fromName = "Trackly";
-        private boolean enabled = true;
+        private boolean enabled = false;
     }
 }

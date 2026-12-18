@@ -25,6 +25,11 @@ pnpm-debug.log*
 **/.env
 **/.env.*
 !**/.env.example
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
 
 # IDEs and editor state
 .idea/
